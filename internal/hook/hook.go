@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -258,7 +259,10 @@ func withInstallLock(gitDir string, fn func() error) error {
 			defer os.Remove(lock)
 			return fn()
 		}
-		if !errors.Is(err, os.ErrExist) {
+		// Windows reports the O_EXCL create against a file that another
+		// process is concurrently deleting as access-denied, not as
+		// "already exists". Both mean contention, not a broken lock.
+		if !errors.Is(err, os.ErrExist) && !(runtime.GOOS == "windows" && errors.Is(err, os.ErrPermission)) {
 			return err
 		}
 		// A crashed process must not leave protection permanently unmanageable.

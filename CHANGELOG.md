@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `.gitattributes` pins `eol=lf`, so a Windows checkout can no longer rewrite the Go sources (breaking gofmt) or the POSIX shell scripts. The shell scripts are committed with the executable bit set.
+
 - `docs/GITHUB-RELEASE-CHECKLIST.md`: exact manual steps for the first commit, repository creation, hosted CI verification, tag/release assets, signing, Marketplace publication, and rollback.
 - Documented the absence of a hook wall-clock scan timeout, with its impact, recovery and deferred hardening task (`SECURITY.md` §7 item 18, `ARCHITECTURE.md` §14, `README.md`).
 - Adversarial security suite (`internal/security`): hostile hook input, engine exit-code matrix, missing engine, chained-hook failures, concurrent pushes, concurrent hook installs, Unicode paths/refs, config-weakening attacks, oversized lines, binary credential containers, and end-to-end secret-leak checks across stdout, stderr and the report file.
@@ -40,6 +42,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `--report-file` was rejected as "outside the git directory" when the same directory was reached through a symlink (macOS `/var` → `/private/var`) or a Windows 8.3 short name; containment is now decided by file identity. The corresponding `gitx` test compares directories the same way.
+- Concurrent `install-hook` runs could still fail with an internal error on Windows when the exclusive lock create raced a lock delete and Windows reported access-denied instead of already-exists; that case is now treated as contention and retried within the bounded wait.
 - A cloned repository could allowlist a high-severity rule (e.g. `aws-access-key-id`) through `.pushshield.json` or `.pushshieldignore` and let its own key leak. Repository-sourced rule, path and value suppressions are now refused for every blocking severity; only user-level configuration may suppress them.
 - Binary credential containers (`.p12`, `.pfx`, `.jks`, `.keystore`, `.kdbx`, `.ppk`, `.gpg`, `.mobileprovision`, …) were skipped with only a warning and could be pushed. They are now marked unscanned, so `strictLargeFiles` (default true) blocks them.
 - A corrupt-engine activation failure surfaced only a generic "scanner is unavailable" message; the SHA-256/provisioning cause is now included.

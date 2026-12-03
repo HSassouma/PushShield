@@ -147,7 +147,7 @@ func TestDiscoverAndHooksDir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if filepath.Clean(repo.Root) != filepath.Clean(root) {
+	if !sameDir(t, repo.Root, root) {
 		t.Fatalf("root = %s, want %s", repo.Root, root)
 	}
 	if !filepath.IsAbs(repo.GitDir) || !filepath.IsAbs(repo.CommonDir) {
@@ -161,7 +161,7 @@ func TestDiscoverAndHooksDir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if filepath.Clean(hooks) != filepath.Join(filepath.Clean(root), ".git", "hooks") {
+	if !sameDir(t, hooks, filepath.Join(root, ".git", "hooks")) {
 		t.Fatalf("hooks dir = %s", hooks)
 	}
 
@@ -171,9 +171,25 @@ func TestDiscoverAndHooksDir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if filepath.Clean(hooks) != filepath.Clean(custom) {
+	if !sameDir(t, hooks, custom) {
 		t.Fatalf("core.hooksPath ignored: %s", hooks)
 	}
+}
+
+// sameDir compares two paths by file identity. Git reports resolved paths, so a
+// textual comparison fails wherever the temporary directory is reached through
+// a symlink (macOS /var -> /private/var) or a Windows 8.3 short name.
+func sameDir(t *testing.T, got, want string) bool {
+	t.Helper()
+	gi, err := os.Stat(got)
+	if err != nil {
+		t.Fatalf("stat %s: %v", got, err)
+	}
+	wi, err := os.Stat(want)
+	if err != nil {
+		t.Fatalf("stat %s: %v", want, err)
+	}
+	return os.SameFile(gi, wi)
 }
 
 func TestDiscoverLinkedWorktreeCommonDir(t *testing.T) {

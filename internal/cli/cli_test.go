@@ -184,6 +184,35 @@ func TestScanWritesImplicitLastReport(t *testing.T) {
 	}
 }
 
+// The report file must be accepted when the same directory is reached through a
+// symlink or a Windows short name, and rejected when it genuinely escapes.
+func TestWithinDirComparesFileIdentity(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, ".git", "pushshield"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if !withinDir(filepath.Join(dir, ".git"), filepath.Join(dir, ".git", "pushshield", "r.json")) {
+		t.Fatal("a path inside the directory must be accepted")
+	}
+	if withinDir(filepath.Join(dir, ".git"), filepath.Join(dir, "elsewhere", "r.json")) {
+		t.Fatal("a path outside the directory must be rejected")
+	}
+	if withinDir(filepath.Join(dir, ".git"), filepath.Join(dir, ".git", "..", "escape.json")) {
+		t.Fatal("a path escaping the directory must be rejected")
+	}
+	if withinDir(filepath.Join(dir, ".git"), filepath.Join(dir, ".gitcoin", "r.json")) {
+		t.Fatal("a sibling with a shared name prefix must be rejected")
+	}
+
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(filepath.Join(dir, ".git"), link); err != nil {
+		t.Skipf("symlinks are not permitted here: %v", err)
+	}
+	if !withinDir(filepath.Join(dir, ".git"), filepath.Join(link, "pushshield", "r.json")) {
+		t.Fatal("the same directory reached through a symlink must be accepted")
+	}
+}
+
 func TestExplicitReportFileFailureIsAnError(t *testing.T) {
 	root := newTestRepo(t)
 	// A directory is not a valid report file path; the write must fail loudly.

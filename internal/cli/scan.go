@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/pushshield/pushshield/internal/allowlist"
@@ -334,12 +333,39 @@ func buildScopeObject(mode string, scope *pushscope.Scope, cfg *config.Effective
 	return s
 }
 
+// withinDir reports whether p is dir or lies beneath it. It compares by file
+// identity rather than by string prefix so that the same directory reached
+// through a symlink (macOS /var -> /private/var), a Windows 8.3 short name, or
+// different letter case is still recognised. Ancestors that do not exist yet
+// are skipped: the report file's parent may be created by the write itself.
 func withinDir(dir, p string) bool {
-	rel, err := filepath.Rel(dir, p)
+	dirAbs, err := filepath.Abs(dir)
 	if err != nil {
 		return false
 	}
-	return rel != ".." && !strings.HasPrefix(rel, ".."+string(os.PathSeparator)) && !filepath.IsAbs(rel)
+	pAbs, err := filepath.Abs(p)
+	if err != nil {
+		return false
+	}
+	dirInfo, err := os.Stat(dirAbs)
+	if err != nil || !dirInfo.IsDir() {
+		return false
+	}
+	if pInfo, err := os.Stat(pAbs); err == nil && os.SameFile(pInfo, dirInfo) {
+		return true
+	}
+	for cur := filepath.Dir(pAbs); ; {
+		if info, err := os.Stat(cur); err == nil {
+			if os.SameFile(info, dirInfo) {
+				return true
+			}
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return false
+		}
+		cur = parent
+	}
 }
 
 func (a *App) repoState(ctx context.Context, runner *gitx.Runner) (*string, *string) {
