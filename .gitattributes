@@ -1,0 +1,13 @@
+# Normalize line endings for every platform so a Windows checkout cannot break
+# gofmt, the POSIX shell scripts, or the Go test fixtures. Matches .editorconfig.
+* text=auto eol=lf
+
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+*.png           binary
+*.jpg           binary
+*.gif           binary
+*.ico           binary
+*.vsix          binary
+*.exe           binary
+*.zip           binary
