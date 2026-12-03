@@ -1,0 +1,625 @@
+{
+  "description": "Labeled detection corpus for PushShield. Every credential is synthetic. A positive case is one added line (or block) whose text contains exactly the stated rule; a negative case is realistic non-secret text that must produce no finding.",
+  "version": 1,
+  "cases": [
+    {
+      "id": "aws-access-key-id-assignment",
+      "file": "config/settings.py",
+      "kind": "positive",
+      "category": "cloud-credentials",
+      "rules": ["aws-access-key-id"],
+      "text": "AWS_ACCESS_KEY_ID = \"AKIAQ7Z2M4X9B6N8V3KL\"",
+      "notes": "Synthetic 20-character AWS key ID in a Python assignment."
+    },
+    {
+      "id": "aws-secret-access-key-assignment",
+      "file": "config/settings.py",
+      "kind": "positive",
+      "category": "cloud-credentials",
+      "rules": ["aws-secret-access-key"],
+      "text": "aws_secret_access_key = \"wJalrXUtnFEMI/K7MDENG/bPxRfiCYzEXAMPL7K3Y\"",
+      "notes": "Synthetic 40-character AWS secret with base64 punctuation."
+    },
+    {
+      "id": "gcp-api-key-assignment",
+      "file": "infra/main.tf",
+      "kind": "positive",
+      "category": "cloud-credentials",
+      "rules": ["gcp-api-key"],
+      "text": "GOOGLE_API_KEY = \"AIzaSyD9tSrke72PouQMnMXa7eZSW0jkFMBWYQZ\"",
+      "notes": "AIza-prefixed Google API key."
+    },
+    {
+      "id": "gcp-service-account-private-key",
+      "file": "secrets/service-account.json",
+      "kind": "positive",
+      "category": "cloud-credentials",
+      "rules": ["gcp-service-account-key"],
+      "text": "  \"private_key\": \"-----BEGIN PRIVATE KEY-----\\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj\\n-----END PRIVATE KEY-----\\n\"",
+      "notes": "Service-account JSON embedding a private key on one escaped line."
+    },
+    {
+      "id": "azure-storage-account-key",
+      "file": "config/azure.env",
+      "kind": "positive",
+      "category": "cloud-credentials",
+      "rules": ["azure-storage-account-key", "generic-secret-assignment"],
+      "text": "AccountKey=AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGhIjKlMn==",
+      "notes": "Base64 storage key of the documented 88-character shape."
+    },
+    {
+      "id": "azure-connection-string",
+      "file": "config/azure.env",
+      "kind": "positive",
+      "category": "cloud-credentials",
+      "rules": ["azure-connection-string", "azure-storage-account-key"],
+      "text": "AZURE_STORAGE_CONNECTION_STRING=DefaultEndpointsProtocol=https;AccountName=prodstore;AccountKey=AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGhIjKlMn==;EndpointSuffix=core.windows.net",
+      "notes": "Full connection string with an embedded key."
+    },
+    {
+      "id": "digitalocean-token",
+      "file": "deploy/production.env",
+      "kind": "positive",
+      "category": "cloud-credentials",
+      "rules": ["digitalocean-token"],
+      "text": "DIGITALOCEAN_TOKEN=dop_v1_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "notes": "dop_v1_ token with 64 hex characters."
+    },
+    {
+      "id": "github-pat-classic",
+      "file": "scripts/publish.sh",
+      "kind": "positive",
+      "category": "token",
+      "rules": ["github-pat"],
+      "text": "GITHUB_TOKEN=ghp_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+      "notes": "Classic GitHub PAT."
+    },
+    {
+      "id": "github-fine-grained-pat",
+      "file": "scripts/publish.sh",
+      "kind": "positive",
+      "category": "token",
+      "rules": ["github-fine-grained-pat"],
+      "text": "token: github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH",
+      "notes": "Fine-grained PAT in YAML."
+    },
+    {
+      "id": "github-app-installation-token",
+      "file": "src/github.ts",
+      "kind": "positive",
+      "category": "token",
+      "rules": ["github-app-token"],
+      "text": "const installationToken = \"ghs_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789\";",
+      "notes": "GitHub App installation token."
+    },
+    {
+      "id": "github-oauth-token",
+      "file": "src/github.ts",
+      "kind": "positive",
+      "category": "token",
+      "rules": ["github-oauth-token"],
+      "text": "const oauthToken = \"gho_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789\";",
+      "notes": "GitHub OAuth token."
+    },
+    {
+      "id": "openai-project-key",
+      "file": "config/ai.env",
+      "kind": "positive",
+      "category": "api-key",
+      "rules": ["openai-api-key"],
+      "text": "OPENAI_API_KEY=sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEf",
+      "notes": "Project-scoped OpenAI key."
+    },
+    {
+      "id": "stripe-live-secret",
+      "file": "config/payments.env",
+      "kind": "positive",
+      "category": "api-key",
+      "rules": ["stripe-live-key"],
+      "text": "STRIPE_SECRET_KEY=sk_live_51H8xQ2eZvKYlo2C9mN4pR7sT",
+      "notes": "Live Stripe key (critical)."
+    },
+    {
+      "id": "stripe-test-secret",
+      "file": "test/fixtures/stripe.env",
+      "kind": "positive",
+      "category": "api-key",
+      "rules": ["stripe-test-key"],
+      "text": "STRIPE_SECRET_KEY=sk_test_51H8xQ2eZvKYlo2C9mN4pR7sT",
+      "notes": "Test-mode Stripe key; must be detected but capped at medium."
+    },
+    {
+      "id": "slack-bot-token",
+      "file": "config/slack.env",
+      "kind": "positive",
+      "category": "token",
+      "rules": ["slack-token"],
+      "text": "SLACK_BOT_TOKEN=xoxb-2847593021-2847593021-AbCdEfGhIjKlMnOpQrStUvWx",
+      "notes": "Slack bot token."
+    },
+    {
+      "id": "slack-incoming-webhook",
+      "file": "config/notifications.json",
+      "kind": "positive",
+      "category": "webhook",
+      "rules": ["slack-webhook"],
+      "text": "  \"slack_webhook\": \"https://hooks.slack.com/services/T02ABCDEF/B03GHIJKL/AbCdEfGhIjKlMnOpQrStUvWx\"",
+      "notes": "Slack incoming webhook with a realistic token path."
+    },
+    {
+      "id": "discord-webhook",
+      "file": "config/notifications.json",
+      "kind": "positive",
+      "category": "webhook",
+      "rules": ["discord-webhook"],
+      "text": "  \"discord_webhook\": \"https://discord.com/api/webhooks/123456789012345678/AbCdEfGhIjKlMnOpQrStUvWxYz\"",
+      "notes": "Discord webhook URL."
+    },
+    {
+      "id": "npm-access-token",
+      "file": "scripts/release.sh",
+      "kind": "positive",
+      "category": "token",
+      "rules": ["npm-token"],
+      "text": "NPM_TOKEN=npm_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+      "notes": "npm automation token."
+    },
+    {
+      "id": "pypi-api-token",
+      "file": "scripts/release.sh",
+      "kind": "positive",
+      "category": "token",
+      "rules": ["pypi-token"],
+      "text": "TWINE_PASSWORD=pypi-AgEIcHlwaS5vcmcCJDkwNzQwYzYxLTYxYjAtNDk3Ny1hM2I0LTVlNmY3YTg5YjBjZQ",
+      "notes": "PyPI API token."
+    },
+    {
+      "id": "private-key-header-only",
+      "file": "deploy/id_rsa",
+      "kind": "positive",
+      "category": "private-key",
+      "rules": ["private-key-header"],
+      "text": "-----BEGIN RSA PRIVATE KEY-----",
+      "notes": "Truncated key material still reveals a private key header."
+    },
+    {
+      "id": "private-key-block",
+      "file": "deploy/id_rsa",
+      "kind": "positive",
+      "category": "private-key",
+      "rules": ["private-key-block", "private-key-header"],
+      "text": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA7Zq3Q8mB2xV1nKpR4tY6wJcL9sD0fG5hA3bE8uN2mQ7oI4kT\n-----END RSA PRIVATE KEY-----",
+      "notes": "Full multi-line PEM block."
+    },
+    {
+      "id": "jwt-bearer",
+      "file": "src/client.ts",
+      "kind": "positive",
+      "category": "jwt",
+      "rules": ["jwt"],
+      "text": "const auth = \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4ifQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c\";",
+      "notes": "Three-part JWT."
+    },
+    {
+      "id": "jwt-signing-secret",
+      "file": "config/auth.yaml",
+      "kind": "positive",
+      "category": "jwt",
+      "rules": ["jwt-secret", "generic-secret-assignment"],
+      "text": "jwt_secret: \"8f4c2b7e9a1d3f6c5a7e9b1d3f5a7c9e\"",
+      "notes": "JWT signing secret in YAML."
+    },
+    {
+      "id": "bearer-token-header",
+      "file": "src/http.ts",
+      "kind": "positive",
+      "category": "token",
+      "rules": ["bearer-token"],
+      "text": "headers.set(\"Authorization\", \"Bearer abcdefghijklmnopqrstuvwxyz0123456789\");",
+      "notes": "Opaque bearer credential."
+    },
+    {
+      "id": "database-uri-with-password",
+      "file": "config/database.env",
+      "kind": "positive",
+      "category": "database-credential",
+      "rules": ["database-uri"],
+      "text": "DATABASE_URL=postgres://appuser:S3cureP4ssw0rd@db.internal:5432/app",
+      "notes": "Connection URI with embedded password."
+    },
+    {
+      "id": "generic-secret-assignment",
+      "file": "app/settings.py",
+      "kind": "positive",
+      "category": "api-key",
+      "rules": ["generic-secret-assignment"],
+      "text": "password = \"S3cr3tV4lu3Xyz9\"",
+      "notes": "Secret-named field with a high-risk literal."
+    },
+    {
+      "id": "generic-api-key-json-field",
+      "file": "config/service.json",
+      "kind": "positive",
+      "category": "api-key",
+      "rules": ["generic-api-key-field"],
+      "text": "  \"api_key\": \"Zx9Kq2Lm8Np4Rt6Vw8\"",
+      "notes": "JSON API-key field with a literal value."
+    },
+    {
+      "id": "webhook-url-with-token-query",
+      "file": "config/deploy.yaml",
+      "kind": "positive",
+      "category": "webhook",
+      "rules": ["webhook-url-with-token"],
+      "text": "deploy_hook: https://deploy.example.com/hooks/notify?token=AbCdEfGhIjKlMnOpQrSt",
+      "notes": "Webhook URL carrying a token query parameter."
+    },
+
+    {
+      "id": "aws-access-key-id-env",
+      "file": "deploy/production.env",
+      "kind": "positive",
+      "category": "cloud-credentials",
+      "rules": ["aws-access-key-id"],
+      "text": "AWS_ACCESS_KEY_ID=AKIAQ7Z2M4X9B6N8V3KL",
+      "notes": "Unquoted env-file variant."
+    },
+    {
+      "id": "github-pat-in-remote-url",
+      "file": "scripts/clone.sh",
+      "kind": "positive",
+      "category": "token",
+      "rules": ["github-pat"],
+      "text": "git clone https://ghp_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789@github.com/example/repo.git",
+      "notes": "Token embedded in a clone URL."
+    },
+    {
+      "id": "openai-legacy-key",
+      "file": "config/ai.env",
+      "kind": "positive",
+      "category": "api-key",
+      "rules": ["openai-api-key"],
+      "text": "OPENAI_API_KEY=sk-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGh",
+      "notes": "Legacy sk- key without a project prefix."
+    },
+    {
+      "id": "mysql-uri-with-password",
+      "file": "config/database.env",
+      "kind": "positive",
+      "category": "database-credential",
+      "rules": ["database-uri"],
+      "text": "MYSQL_URL=mysql://root:R4nd0mP4ssw0rd99@mysql.internal:3306/appdb",
+      "notes": "MySQL connection URI."
+    },
+    {
+      "id": "npm-token-in-npmrc",
+      "file": ".npmrc",
+      "kind": "positive",
+      "category": "token",
+      "rules": ["npm-token"],
+      "text": "//registry.npmjs.org/:_authToken=npm_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+      "notes": "Token in the npmrc auth line."
+    },
+    {
+      "id": "openssh-private-key-block",
+      "file": "deploy/id_ed25519",
+      "kind": "positive",
+      "category": "private-key",
+      "rules": ["private-key-block", "private-key-header"],
+      "text": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAAB\n-----END OPENSSH PRIVATE KEY-----",
+      "notes": "OpenSSH key block variant."
+    },
+
+    {
+      "id": "neg-docs-placeholder",
+      "file": "docs/configuration.md",
+      "kind": "negative",
+      "text": "Set `api_key = \"<your-api-key-here>\"` in the configuration file.",
+      "notes": "Documentation placeholder."
+    },
+    {
+      "id": "neg-env-reference",
+      "file": "config/settings.py",
+      "kind": "negative",
+      "text": "API_KEY = os.environ[\"API_KEY\"]",
+      "notes": "Environment indirection, no literal credential."
+    },
+    {
+      "id": "neg-shell-expansion",
+      "file": "deploy/production.env",
+      "kind": "negative",
+      "text": "API_KEY=${API_KEY}",
+      "notes": "Shell expansion."
+    },
+    {
+      "id": "neg-node-env",
+      "file": "src/config.ts",
+      "kind": "negative",
+      "text": "const apiKey = process.env.API_KEY;",
+      "notes": "Node environment indirection."
+    },
+    {
+      "id": "neg-aws-docs-example",
+      "file": "docs/aws-setup.md",
+      "kind": "negative",
+      "text": "Use the documentation key `AKIAIOSFODNN7EXAMPLE` only in examples.",
+      "notes": "AWS's own published example key. A scanner flagging this is a false positive."
+    },
+    {
+      "id": "neg-form-value",
+      "file": "internal/handlers/login.go",
+      "kind": "negative",
+      "text": "password := r.FormValue(\"password\")",
+      "notes": "Field name without a literal secret."
+    },
+    {
+      "id": "neg-short-placeholder",
+      "file": "app/config.py",
+      "kind": "negative",
+      "text": "password = \"changeme\"",
+      "notes": "Low-value placeholder."
+    },
+    {
+      "id": "neg-public-key-block",
+      "file": "deploy/id_rsa.pub",
+      "kind": "negative",
+      "text": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7Zq3Q8mB2xV1nKpR4tY6\n-----END PUBLIC KEY-----",
+      "notes": "Public key material is not a secret."
+    },
+    {
+      "id": "neg-certificate",
+      "file": "deploy/server.crt",
+      "kind": "negative",
+      "text": "-----BEGIN CERTIFICATE-----\nMIIDdzCCAl+gAwIBAgIEAgAAuTANBgkqhkiG9w0BAQUFADBaMQswCQYDVQQGEwJJ\n-----END CERTIFICATE-----",
+      "notes": "Public certificate."
+    },
+    {
+      "id": "neg-sha256-checksum",
+      "file": "docs/release-notes.md",
+      "kind": "negative",
+      "text": "sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "notes": "Build checksum, high entropy but public."
+    },
+    {
+      "id": "neg-lockfile-integrity",
+      "file": "package-lock.json",
+      "kind": "negative",
+      "text": "      \"integrity\": \"sha512-z8H8pQ2m0v8kR4xY6tN1cL5bW9fJ3gA7sD2eU4iO8pQ1wE6rT0yU2iO4pA6sD8fG0hJ2kL4zX6cV8bN0mQ2wE4rT==\",",
+      "notes": "npm integrity hash."
+    },
+    {
+      "id": "neg-uuid",
+      "file": "src/constants.ts",
+      "kind": "negative",
+      "text": "export const REQUEST_ID = \"550e8400-e29b-41d4-a716-446655440000\";",
+      "notes": "UUID is not a credential."
+    },
+    {
+      "id": "neg-example-url-key",
+      "file": "docs/api.md",
+      "kind": "negative",
+      "text": "Call `https://api.example.com/data?key=example` to try the demo.",
+      "notes": "Documentation URL with a low-entropy placeholder key."
+    },
+    {
+      "id": "neg-rotation-prose",
+      "file": "docs/security.md",
+      "kind": "negative",
+      "text": "The token should be rotated every 90 days and stored in the vault.",
+      "notes": "Prose mentioning tokens."
+    },
+    {
+      "id": "neg-todo-comment",
+      "file": "app/settings.py",
+      "kind": "negative",
+      "text": "# TODO: move the password into a secret manager before launch",
+      "notes": "Comment naming a secret without a value."
+    },
+    {
+      "id": "neg-test-fixture-token",
+      "file": "test/fixtures/auth.json",
+      "kind": "negative",
+      "text": "  \"token\": \"test-token\",",
+      "notes": "Short fake token in a fixture."
+    },
+    {
+      "id": "neg-truncated-stripe-key",
+      "file": "test/fixtures/stripe.json",
+      "kind": "negative",
+      "text": "  \"key\": \"sk_test_abc\",",
+      "notes": "Prefix of a Stripe test key without the required body."
+    },
+    {
+      "id": "neg-prefix-prose",
+      "file": "docs/tokens.md",
+      "kind": "negative",
+      "text": "Slack bot tokens begin with `xoxb-` and are issued per app.",
+      "notes": "Prefix mentioned in prose."
+    },
+    {
+      "id": "neg-basic-auth",
+      "file": "test/fixtures/requests.http",
+      "kind": "negative",
+      "text": "Authorization: Basic dXNlcjpwYXNz",
+      "notes": "Basic auth for a throwaway test user."
+    },
+    {
+      "id": "neg-slack-webhook-placeholder",
+      "file": "docs/slack.md",
+      "kind": "negative",
+      "text": "Paste `https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX` into Slack.",
+      "notes": "Webhook placeholder with an all-X token."
+    },
+    {
+      "id": "neg-npm-prefix-prose",
+      "file": "docs/release.md",
+      "kind": "negative",
+      "text": "Automation tokens use the `npm_` prefix and expire after 90 days.",
+      "notes": "Prefix mentioned in prose."
+    },
+    {
+      "id": "neg-empty-jwt-secret",
+      "file": "config/auth.yaml",
+      "kind": "negative",
+      "text": "jwt_secret: \"\"",
+      "notes": "Empty configured value."
+    },
+    {
+      "id": "neg-gcp-account-without-key",
+      "file": "secrets/service-account.json",
+      "kind": "negative",
+      "text": "  \"type\": \"service_account\",",
+      "notes": "Service-account metadata without key material."
+    },
+    {
+      "id": "neg-local-db-url",
+      "file": "config/development.env",
+      "kind": "negative",
+      "text": "DATABASE_URL=postgres://localhost:5432/app",
+      "notes": "Local connection string without credentials."
+    },
+    {
+      "id": "neg-jinja-template",
+      "file": "deploy/template.j2",
+      "kind": "negative",
+      "text": "token = \"{{ vault_token }}\"",
+      "notes": "Template indirection."
+    },
+    {
+      "id": "neg-rails-env",
+      "file": "config/credentials.yml",
+      "kind": "negative",
+      "text": "secret_key_base: <%= ENV[\"SECRET_KEY_BASE\"] %>",
+      "notes": "Ruby environment indirection."
+    },
+    {
+      "id": "neg-ssh-remote",
+      "file": "docs/cloning.md",
+      "kind": "negative",
+      "text": "git clone git@github.com:example-org/example-repo.git",
+      "notes": "SSH remote URL with no credential."
+    },
+    {
+      "id": "neg-long-prose-about-aws",
+      "file": "docs/aws.md",
+      "kind": "negative",
+      "text": "AWS signatures combine the secret access key with the request date, region and service name.",
+      "notes": "Prose containing rule keywords."
+    },
+    {
+      "id": "neg-data-uri-image",
+      "file": "web/styles.css",
+      "kind": "negative",
+      "text": "  background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==);",
+      "notes": "Inline image data URI."
+    },
+    {
+      "id": "neg-k8s-secret-ref",
+      "file": "deploy/app.yaml",
+      "kind": "negative",
+      "text": "        - name: DATABASE_PASSWORD\n          valueFrom:\n            secretKeyRef:\n              name: db-credentials\n              key: password",
+      "notes": "Kubernetes secret reference, not a literal value."
+    },
+    {
+      "id": "neg-service-account-key-id",
+      "file": "secrets/service-account.json",
+      "kind": "negative",
+      "text": "  \"private_key_id\": \"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",",
+      "notes": "Key identifier, not key material."
+    },
+    {
+      "id": "neg-build-commit-sha",
+      "file": "build/metadata.env",
+      "kind": "negative",
+      "text": "GIT_COMMIT=9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "notes": "Build revision recorded for traceability."
+    },
+    {
+      "id": "neg-aws-account-id",
+      "file": "infra/policy.json",
+      "kind": "negative",
+      "text": "  \"aws:SourceAccount\": \"123456789012\",",
+      "notes": "AWS account number, not a credential."
+    },
+    {
+      "id": "neg-bcrypt-hash",
+      "file": "config/users.yaml",
+      "kind": "negative",
+      "text": "password_hash: $2b$12$KIXQJ8g9mZ0aV7pQ2sR4uO7yT1wE6nC3bF5hL8jD0kM9",
+      "notes": "Password hash, not the password."
+    },
+    {
+      "id": "neg-redacted-value",
+      "file": "docs/incident-notes.md",
+      "kind": "negative",
+      "text": "aws_secret_access_key = <redacted>",
+      "notes": "Redacted value."
+    },
+    {
+      "id": "pkcs8-private-key-block",
+      "file": "secrets/service-account.pk8",
+      "kind": "positive",
+      "category": "private-key",
+      "rules": ["private-key-block"],
+      "text": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj\nMzEfYyjiWA4R4/M2bS1GB4t7NXp98C3SC6dVMvDuictGeurT8LqN7b8oM0kQv8X\n-----END PRIVATE KEY-----",
+      "notes": "Unencrypted PKCS#8 key block (no RSA/EC/PGP label)."
+    },
+    {
+      "id": "pgp-private-key-block",
+      "file": "keys/release-signing.asc",
+      "kind": "positive",
+      "category": "private-key",
+      "rules": ["private-key-block"],
+      "text": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlQOYBF7Zx9yTBCADBQf9F3k2mQ8vR4tL6pN1sW5cX7bY9aZ0dE2fG4hJ6k\n-----END PGP PRIVATE KEY BLOCK-----",
+      "notes": "ASCII-armoured PGP private key."
+    },
+    {
+      "id": "dsa-private-key-header",
+      "file": "legacy/dsa_key.pem",
+      "kind": "positive",
+      "category": "private-key",
+      "rules": ["private-key-header"],
+      "text": "-----BEGIN DSA PRIVATE KEY-----",
+      "notes": "DSA private key header."
+    },
+    {
+      "id": "github-pat-in-dotenv",
+      "file": "deploy/.env.production",
+      "kind": "positive",
+      "category": "token",
+      "rules": ["github-pat"],
+      "text": "GITHUB_TOKEN=ghp_16C7e42F292c6912E7710c838347Ae178B4a",
+      "notes": "GitHub classic PAT stored in an environment file."
+    },
+    {
+      "id": "jwt-in-cookie-header",
+      "file": "tests/session.http",
+      "kind": "positive",
+      "category": "jwt",
+      "rules": ["jwt"],
+      "text": "Cookie: session=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U",
+      "notes": "JWT in a Cookie request header."
+    },
+    {
+      "id": "neg-docker-digest",
+      "file": "Dockerfile",
+      "kind": "negative",
+      "text": "FROM node:24@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "notes": "Pinned image digest, labelled sha256."
+    },
+    {
+      "id": "neg-sri-integrity",
+      "file": "site/index.html",
+      "kind": "negative",
+      "text": "<script src=\"/app.js\" integrity=\"sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlQ1cX1B1X1B1X1B1X1B1X1B1X1B1X1B1X1B1X1B1X1B1X1B\"></script>",
+      "notes": "Subresource-integrity digest, labelled integrity."
+    },
+    {
+      "id": "neg-css-font-data-uri",
+      "file": "site/fonts.css",
+      "kind": "negative",
+      "text": "src: url(data:font/woff2;base64,d09GMgABAAAAAAWQAA8AAAAAC9wAAAVBAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYGYACGAAE=",
+      "notes": "Inline data URI font, labelled data:."
+    }
+  ]
+}

@@ -1,0 +1,208 @@
+# These jobs are defined and every step was mirrored locally on Windows x64, but
+# the workflow has not run on GitHub-hosted runners from the development
+# environment. Do not cite a job as passing until its run URL exists. The only
+# runtime evidence recorded so far is Windows x64 (see
+# docs/VALIDATION-2026-12-03.md); Linux and macOS are cross-compiled only, and
+# the Extension Development Host test is desktop-only and not part of this file.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Engine (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-latest is arm64; windows-latest and ubuntu-latest are x64.
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - name: Check formatting
+        shell: bash
+        run: test -z "$(gofmt -l cmd internal)"
+      - run: go vet ./...
+      - name: Unit, integration and real-push E2E tests
+        run: go test ./... -count=1 -timeout 15m
+
+  race:
+    name: Race detector
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - name: go test -race
+        run: go test -race ./... -count=1 -timeout 25m
+
+  security:
+    name: Adversarial suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - run: sudo apt-get update && sudo apt-get install -y git
+      - name: Hostile input, engine failures, concurrency, leaks
+        run: go test ./internal/security -count=1 -v -timeout 15m
+
+  accuracy:
+    name: Detection accuracy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - name: Labeled corpus (95% recall / 5% FPR gates)
+        run: go test ./internal/corpus -run TestDetectionAccuracy -count=1 -v
+
+  fuzz:
+    name: Fuzz smoke (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { pkg: internal/diffscan, name: FuzzParser }
+          - { pkg: internal/pushscope, name: FuzzParseStdin }
+          - { pkg: internal/rules, name: FuzzMatchLine }
+          - { pkg: internal/config, name: FuzzParse }
+          - { pkg: internal/allowlist, name: FuzzParseIgnore }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - name: Fuzz 20s
+        run: go test ./${{ matrix.target.pkg }} -run '^$' -fuzz "^${{ matrix.target.name }}$" -fuzztime=20s
+
+  extension:
+    # Type-checks and unit-tests the extension, then proves it can build every
+    # engine and that the source manifest matches them. The Extension Development
+    # Host test in vscode-extension/test/integration is desktop-only and is not
+    # run here; its runtime result is recorded in docs/VALIDATION-2026-12-03.md.
+    name: Extension unit tests and engines
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vscode-extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: vscode-extension/package-lock.json
+      - run: npm ci
+      - run: npm run check-types
+      - run: npm test
+      - name: Cross-compile bundled engines
+        working-directory: .
+        run: ./scripts/cross.sh
+      - name: Verify source manifest matches built engines
+        working-directory: .
+        run: |
+          node -e '
+            const { readFileSync } = require("fs");
+            const { createHash } = require("crypto");
+            const m = JSON.parse(readFileSync("vscode-extension/engine/manifest.json", "utf8"));
+            const targets = Object.keys(m.targets);
+            if (targets.length !== 6) throw new Error("expected six engine targets, got " + targets.length);
+            for (const [t, e] of Object.entries(m.targets)) {
+              const b = readFileSync("vscode-extension/engine/" + t + "/" + e.file);
+              const h = createHash("sha256").update(b).digest("hex");
+              if (h !== e.sha256 || b.length !== e.size) throw new Error("manifest mismatch for " + t);
+            }
+            console.log("manifest verified for " + targets.join(", "));
+          '
+
+  packaging:
+    name: Packaging and checksums
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vscode-extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: vscode-extension/package-lock.json
+      - run: npm ci
+      - name: Build all platform packages
+        working-directory: .
+        shell: bash
+        run: ./scripts/package-vsix.sh
+      - name: Verify every package, manifest and checksum
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist/release
+          test "$(ls PushShield-*.vsix | wc -l)" -eq 7
+          sha256sum -c SHA256SUMS
+          node -e '
+            const { execFileSync } = require("child_process");
+            const { mkdtempSync, readFileSync, readdirSync, existsSync } = require("fs");
+            const { tmpdir } = require("os");
+            const path = require("path");
+            const { createHash } = require("crypto");
+            const dir = mkdtempSync(path.join(tmpdir(), "vsix-check-"));
+            for (const file of readdirSync(".").filter(f => f.endsWith(".vsix"))) {
+              const out = path.join(dir, path.basename(file, ".vsix"));
+              execFileSync("unzip", ["-q", file, "-d", out]);
+              const manifest = JSON.parse(readFileSync(path.join(out, "extension/engine/manifest.json"), "utf8"));
+              const targets = Object.keys(manifest.targets);
+              if (targets.length === 0) throw new Error("no engine in " + file);
+              for (const t of targets) {
+                const e = manifest.targets[t];
+                const binary = path.join(out, "extension/engine", t, e.file);
+                if (!existsSync(binary)) throw new Error(file + ": missing " + t);
+                const b = readFileSync(binary);
+                if (b.length !== e.size || createHash("sha256").update(b).digest("hex") !== e.sha256) {
+                  throw new Error(file + ": manifest mismatch for " + t);
+                }
+              }
+            }
+            console.log("all packaged engines verified");
+          '
+
+  performance:
+    name: Performance workloads
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - name: Workloads, allocations and the 1.5s incremental budget
+        run: PUSHSHIELD_PERF=1 go test ./internal/perf -count=1 -v -timeout 30m

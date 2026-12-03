@@ -1,0 +1,164 @@
+{
+  "name": "pushshield",
+  "displayName": "PushShield",
+  "description": "Local-first Git push protection that detects credential leaks before they reach a remote.",
+  "version": "0.1.0",
+  "publisher": "pushshield",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HSassouma/PushShield.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HSassouma/PushShield/issues"
+  },
+  "homepage": "https://github.com/HSassouma/PushShield#readme",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other",
+    "Security"
+  ],
+  "keywords": [
+    "git",
+    "security",
+    "secrets",
+    "pre-push"
+  ],
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "files": [
+    "dist/**",
+    "engine/**",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "id": "pushshield.findings",
+          "name": "PushShield"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "pushshield.findings",
+        "contents": "Run **PushShield: Scan Outgoing Changes** to inspect commits that would be sent by your next push.\n[Scan outgoing changes](command:pushshield.scan)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "pushshield.scan",
+        "title": "PushShield: Scan Outgoing Changes",
+        "category": "PushShield"
+      },
+      {
+        "command": "pushshield.showLastReport",
+        "title": "PushShield: Show Last Report",
+        "category": "PushShield"
+      },
+      {
+        "command": "pushshield.enableProtection",
+        "title": "PushShield: Enable Protection",
+        "category": "PushShield"
+      },
+      {
+        "command": "pushshield.disableProtection",
+        "title": "PushShield: Disable Protection",
+        "category": "PushShield"
+      },
+      {
+        "command": "pushshield.openFinding",
+        "title": "PushShield: Open Finding",
+        "category": "PushShield"
+      },
+      {
+        "command": "pushshield.copyRemediation",
+        "title": "PushShield: Copy Finding Remediation",
+        "category": "PushShield"
+      },
+      {
+        "command": "pushshield.showOutput",
+        "title": "PushShield: Show Output",
+        "category": "PushShield"
+      }
+    ],
+    "menus": {
+      "view/item/context": [
+        {
+          "command": "pushshield.openFinding",
+          "when": "view == pushshield.findings && viewItem == finding",
+          "group": "navigation"
+        },
+        {
+          "command": "pushshield.copyRemediation",
+          "when": "view == pushshield.findings && viewItem == finding",
+          "group": "inline"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "PushShield",
+      "properties": {
+        "pushshield.scanTimeoutMs": {
+          "type": "number",
+          "default": 60000,
+          "minimum": 1000,
+          "maximum": 300000,
+          "description": "Maximum time in milliseconds for an on-demand scan."
+        },
+        "pushshield.showInlineDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show scanned findings as editor diagnostics."
+        },
+        "pushshield.blockOnSeverities": {
+          "type": "array",
+          "default": [
+            "critical",
+            "high"
+          ],
+          "items": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "description": "Display filter for the findings view. Enforcement remains in the Go engine."
+        },
+        "pushshield.refreshHookOnUpdate": {
+          "type": "boolean",
+          "default": true,
+          "description": "Refresh an installed managed hook after a verified engine update."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "node esbuild.test.mjs && node --test dist-test/client.test.cjs dist-test/provision.test.cjs",
+    "compile": "npm run check-types && node esbuild.mjs",
+    "package": "npm run check-types && node esbuild.mjs --production",
+    "vscode:prepublish": "npm run package",
+    "watch": "node esbuild.mjs --watch"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.2.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.2"
+  }
+}
