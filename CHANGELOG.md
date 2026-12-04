@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Extension icon (`vscode-extension/icon.png`, 128×128 PNG), declared in `package.json`, copied by `scripts/package-vsix.sh`, and bundled into all seven packages.
 - `docs/RELEASE-NOTES-v0.1.0.md`: the v0.1.0 release notes, including the per-target runtime table, hosted CI run URLs, integrity commands, and the full limitation disclosure set.
 - `.github/workflows/publish-marketplace.yml`: Marketplace publication via Trusted Publishing (OIDC, `id-token: write`, `marketplace` environment) with a version/tag/HEAD consistency gate and one `vsce publish --oidc --target <t>` per platform package. The universal package stays a sideload fallback and is excluded by default. Never run; it requires a publisher and a Trusted Publishing policy.
 - `scripts/verify-vsix.mjs`: verifies the release directory in one place — seven packages, a well-formed `SHA256SUMS`, matching checksums, and every bundled engine against its per-package manifest. Used locally, by the CI packaging job, and by the publish workflow.

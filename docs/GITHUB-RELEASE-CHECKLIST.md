@@ -139,8 +139,9 @@ Already in place:
       marketplace`, version/tag/HEAD consistency check, rebuild, full package verification, then one
       `vsce publish --oidc --skip-duplicate --target <t> --packagePath <file>` per platform, with the
       universal package excluded by default (sideload only).
-- [ ] Icon: `package.json` has no `icon` field and no icon asset exists. The listing still publishes,
-      but a 128×128 PNG is expected for a professional listing — owner decision.
+- [x] Icon: `vscode-extension/icon.png` (128×128 PNG) is referenced by `icon` in `package.json`,
+      copied by the packaging script, bundled in all seven packages, and referenced from each
+      `extension.vsixmanifest` (`Icon>extension/icon.png`).
 
 Owner actions:
 

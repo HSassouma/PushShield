@@ -24,7 +24,7 @@ fi
 copy_common() {
   DEST=$1
   mkdir -p "$DEST"
-  cp "$EXT/package.json" "$EXT/README.md" "$EXT/CHANGELOG.md" "$ROOT/LICENSE" "$DEST/"
+  cp "$EXT/package.json" "$EXT/README.md" "$EXT/CHANGELOG.md" "$EXT/icon.png" "$ROOT/LICENSE" "$DEST/"
   cp -R "$EXT/dist" "$DEST/"
   mkdir -p "$DEST/engine"
   # The bundle is already built by `npm run package`; the staging copy has no

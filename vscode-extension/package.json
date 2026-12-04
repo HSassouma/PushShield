@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "publisher": "pushshield",
   "license": "MIT",
+  "icon": "icon.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/HSassouma/PushShield.git"
@@ -36,6 +37,7 @@
   "files": [
     "dist/**",
     "engine/**",
+    "icon.png",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"

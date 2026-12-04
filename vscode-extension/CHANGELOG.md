@@ -9,6 +9,7 @@ First packaged version.
 
 ### Added
 
+- Extension icon (128×128 PNG) bundled in every package.
 - Bundled, hash-verified Go engine provisioned per platform target (win32-x64, win32-arm64,
   linux-x64, linux-arm64, darwin-x64, darwin-arm64), with a universal sideload package.
 - Consent-gated managed `pre-push` hook install and removal that preserves an existing hook.
