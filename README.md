@@ -2,7 +2,7 @@
 
 **Local-first Git security — blocks accidental credential leaks before they reach a remote.**
 
-> **Status: implemented; Windows x64 runtime-verified; Linux/macOS cross-compiled only.** The Go engine, Git hook lifecycle, JSON contract, and VS Code extension exist and are tested. Runtime evidence on this machine: Windows 11, Go 1.27.4, Git 2.55.0 — unit/integration tests, real-push E2E, the adversarial suite, five fuzz campaigns, a 77-case labeled accuracy corpus (100% recall, 2.6% FPR), and the extension inside a real VS Code Extension Development Host (activation, provisioning, SHA-256 verification, consent-gated hook install/removal, diagnostics, navigation, missing and corrupt engine paths). Linux and macOS builds are compilation-verified, not run here. Packaging produces seven `.vsix` files whose manifest hashes match their bundled binaries. No Marketplace release has been published and no artifact is code-signed. See `AUDIT.md` §10 for evidence and remaining limitations.
+> **Status: implemented; engine runtime-verified on Windows x64, Linux x64 and macOS arm64; extension UI runtime-verified on Windows x64 only.** The Go engine, Git hook lifecycle, JSON contract, and VS Code extension exist and are tested. Local evidence (Windows 11, Go 1.27.4, Git 2.55.0): unit/integration tests, real-push E2E, the adversarial suite, five fuzz campaigns, a 77-case labeled accuracy corpus (100% recall, 2.6% FPR), and the extension inside a real VS Code Extension Development Host (activation, provisioning, SHA-256 verification, consent-gated hook install/removal, diagnostics, navigation, missing and corrupt engine paths). Hosted GitHub Actions evidence (`ubuntu-latest` x64, `macos-latest` arm64, `windows-latest` x64): the full engine suite on all three, plus the race detector, adversarial suite, accuracy gates, five fuzz targets, extension unit tests, packaging/checksums and the performance workloads — see `docs/VALIDATION-2026-12-03.md` §13 for run URLs. `win32-arm64`, `linux-arm64` and `darwin-x64` are compilation-verified only. Packaging produces seven `.vsix` files whose manifest hashes match their bundled binaries. No Marketplace release has been published and no artifact is code-signed. See `AUDIT.md` §10–§11 for evidence and remaining limitations.
 
 ---
 
@@ -91,7 +91,7 @@ internal/                  cli, gitx, pushscope, diffscan, rules, entropy, confi
 vscode-extension/          TypeScript orchestration + UI, bundled engine per target
 docs/                      contract and open questions
 scripts/                   build, test, lint, cross-compile, manifest, packaging
-.github/workflows/         CI matrix (added; not executed on hosted runners from this environment)
+.github/workflows/         ci.yml (verified on hosted runners) + publish-marketplace.yml (OIDC, not yet run)
 ```
 
 ## Development prerequisites

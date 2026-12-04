@@ -1,11 +1,20 @@
 # First public GitHub release — checklist
 
-Status when this checklist was written: the implementation is complete locally, all local checks pass,
-and the repository has **no commits, no remote, no tags, and no Marketplace publisher**. Nothing is
-signed. Follow the steps in order; do not skip the verification steps.
+Status: **steps 0–2 are complete.** The implementation is committed and pushed, and CI has passed on
+hosted runners (see `docs/VALIDATION-2026-12-03.md` §13).
 
-Scope note: this repository's owner has **not** authorized commits, pushes, tag creation, releases, or
-VSIX publication from the coding session. Every step below is a manual action for the maintainer.
+| Item | State |
+|---|---|
+| Repository | <https://github.com/HSassouma/PushShield> — **private** |
+| Commits | `2f4f800` (0.1.0), `0894659`, `e263d54` |
+| CI | run 47313647531: all 15 jobs pass |
+| Tag / Release | **none** |
+| Marketplace | **nothing published**; no publisher registered from this session |
+| Signing | **unsigned**; checksums only |
+
+Scope note: commits, the remote, and pushes were authorized and performed. Making the repository
+public, creating the tag and GitHub Release, and publishing any VSIX each require the owner's
+explicit confirmation and are **not** done.
 
 ## 0. Preconditions
 
@@ -20,56 +29,55 @@ VSIX publication from the coding session. Every step below is a manual action fo
 - [ ] Decide: publish **unsigned** now, or complete signing first (`docs/RELEASE-SIGNING.md`). Do not
       describe an unsigned build as signed or notarized.
 
-## 1. Create the first commit and the GitHub repository
+## 1. Create the first commit and the GitHub repository — DONE
 
-The repository has no history. From the project root, on a clean local build:
-
-```sh
-git status --short                 # expect only intended source/docs
-git add -A
-git status --short                 # review every file; ~90 source/doc files expected
-git ls-files | wc -l               # sanity check
-git commit -m "PushShield 0.1.0: local-first push protection"
-```
-
-`vscode-extension/engine/manifest.json`, per-target engine binaries, `dist/`, `node_modules/`,
-`tmp/`, `bin/`, `*.exe`, and `*.vsix` are ignored. Regenerate the manifest with
-`./scripts/cross.sh` when running from source.
-
-Then create the repository **private first**:
+Performed 2026-12-03. 92 tracked files; `.freebuff/`, `bin/`, `dist/`, `tmp/`, `node_modules/`,
+`*.exe`, `*.vsix`, the per-target engine binaries and the generated `engine/manifest.json` are
+ignored and remain uncommitted.
 
 ```sh
-git remote add origin https://github.com/<owner>/pushshield.git
+git commit -m "PushShield 0.1.0: local-first push protection"   # 2f4f800
+git remote add origin https://github.com/HSassouma/PushShield.git
 git push -u origin main
 ```
 
-- [ ] The first push is scanned by the installed PushShield hook. Resolve any blocking finding
-      before pushing; never bypass with `--no-verify` for the release commit.
-- [ ] Confirm the GitHub repository has no Actions secrets, deploy keys, or personal data.
+- [x] No blocking finding; no `--no-verify` used for any release commit.
+- [x] No Actions secrets, deploy keys, or personal data in the repository. No secrets are stored in
+      the workflows; publishing is designed around OIDC (step 5) rather than a PAT.
 
-## 2. Verify the first CI run
+Regenerate the engine manifest with `./scripts/cross.sh` when running from source.
 
-The workflow is `.github/workflows/ci.yml`. On the first push it must start these jobs:
+## 2. Verify the first CI run — DONE
 
-| Job | What it proves | Expected |
+The workflow is `.github/workflows/ci.yml`. Observed results:
+
+| Job | What it proves | Hosted result |
 |---|---|---|
-| `engine` (ubuntu, macOS arm64, Windows x64) | gofmt, vet, unit/integration tests, real-push E2E on three OSes | pass |
-| `race` | `go test -race ./...` on Ubuntu with cgo | pass |
-| `security` | hostile hook input, engine exit matrix, concurrency, leaks, binary containers | pass |
-| `accuracy` | 77-case labeled corpus with the 95%/5% gates | pass |
-| `fuzz` (5 targets) | 20 s per target, no crashes | pass |
-| `extension` | type-check, Node unit tests, six engines, manifest verification | pass |
-| `packaging` | seven VSIX, checksums, per-package engine hashes | pass |
-| `performance` | only on `workflow_dispatch` | run manually once |
+| `Engine (ubuntu-latest)` | gofmt, vet, unit/integration tests, real-push E2E | pass |
+| `Engine (macos-latest)` | same, on arm64 | pass |
+| `Engine (windows-latest)` | same, on x64 | pass |
+| `Race detector` | `go test -race ./...` on Ubuntu with cgo | pass |
+| `Adversarial suite` | hostile input, exit matrix, concurrency, leaks, binary containers | pass |
+| `Detection accuracy` | 77-case corpus with the 95%/5% gates | pass |
+| `Fuzz smoke` (5) | 20 s per target, no crashes | pass |
+| `Extension unit tests and engines` | type-check, Node tests, six engines, manifest | pass |
+| `Packaging and checksums` | seven VSIX, `SHA256SUMS`, per-package engine hashes | pass |
+| `Performance workloads` | `workflow_dispatch` only | pass (run 47313647531) |
 
-- [ ] Read every failing log and reproduce it locally with the same command before changing code.
-- [ ] Do not mark a platform verified until its matrix leg has passed on the hosted runner.
-- [ ] Record the run URL, date, and each job's result in `docs/VALIDATION-2026-12-03.md` (replace the
-      "not executed" statements with the observed result, or add a new dated section).
-- [ ] If macOS or Windows ARM64 runners are unavailable or fail for infrastructure reasons, report
-      that leg as **unverified**, not as passed.
-- [ ] The Extension Development Host test is desktop-only; it is not part of CI and stays reported as a
-      local Windows result.
+Final runs: <https://github.com/HSassouma/PushShield/actions/runs/47128532987> (push) and
+<https://github.com/HSassouma/PushShield/actions/runs/47313647531> (`workflow_dispatch`, includes
+performance).
+
+- [x] Every failing log was read and reproduced; both failures were real cross-platform defects, fixed
+      in source (`0894659`, `e263d54`) — no test was weakened. Details in
+      `docs/VALIDATION-2026-12-03.md` §13.2.
+- [x] Platforms marked verified only where a hosted matrix leg actually ran: `linux/amd64`,
+      `darwin/arm64`, `windows/amd64`.
+- [x] Run URLs, dates and per-job results recorded in `docs/VALIDATION-2026-12-03.md` §13.
+- [x] `win32-arm64`, `linux-arm64` and `darwin-x64` are **not** claimed verified — no runner of those
+      architectures exists in the matrix.
+- [x] The Extension Development Host test is desktop-only, not part of CI, and remains a local
+      Windows result.
 
 ## 3. Tag and draft the release
 
@@ -91,9 +99,12 @@ Draft a GitHub release for `v0.1.0` and attach:
 - [ ] `PushShield-0.1.0-universal.vsix`
 - [ ] `SHA256SUMS`
 
+Prepared notes: `docs/RELEASE-NOTES-v0.1.0.md`.
+
 Release notes must state:
 
-- Windows x64 is the only runtime-tested platform (plus whatever the hosted CI run adds).
+- Engine runtime-verified on Windows x64, Linux x64 and macOS arm64; `win32-arm64`, `linux-arm64`
+  and `darwin-x64` are build-only; the extension UI is Windows x64-only.
 - The build is unsigned unless signing was completed; SmartScreen/Gatekeeper may warn.
 - The hook has no wall-clock timeout: a hung engine blocks the push indefinitely (fail-closed).
 - `git push --no-verify` bypasses local enforcement by design.
@@ -116,21 +127,52 @@ Follow `docs/RELEASE-SIGNING.md`. At minimum:
 
 ## 5. Publish to the VS Code Marketplace (only with explicit owner authorization)
 
-- [ ] Create the `pushshield` publisher (or change the `publisher` field in
-      `vscode-extension/package.json` to the real publisher).
-- [ ] Add a `repository` field to `vscode-extension/package.json` pointing at the public repo.
-- [ ] Store a Marketplace PAT only as a CI secret (`VSCE_PAT`); never in the repository or logs.
-- [ ] Publish the universal package and each platform package:
+Use **Trusted Publishing (OIDC)**. Azure DevOps global PATs were retired on 2026-12-01, so storing a
+`VSCE_PAT` is no longer the supported path; no token belongs in this repository, CI secrets, or logs.
+
+Already in place:
+
+- [x] `publisher` is `pushshield` in `vscode-extension/package.json`.
+- [x] `repository`, `bugs`, `homepage`, `license`, `README.md`, `CHANGELOG.md` and `LICENSE` are all
+      present and included in the package.
+- [x] `.github/workflows/publish-marketplace.yml`: OIDC job, `id-token: write`, `environment:
+      marketplace`, version/tag/HEAD consistency check, rebuild, full package verification, then one
+      `vsce publish --oidc --skip-duplicate --target <t> --packagePath <file>` per platform, with the
+      universal package excluded by default (sideload only).
+- [ ] Icon: `package.json` has no `icon` field and no icon asset exists. The listing still publishes,
+      but a 128×128 PNG is expected for a professional listing — owner decision.
+
+Owner actions:
+
+- [ ] Register the `pushshield` publisher at <https://marketplace.visualstudio.com/manage> (or change
+      the `publisher` field to the real publisher ID and rebuild).
+- [ ] Publisher page → **Trusted Publishing** → **Create** with: repository owner `HSassouma`,
+      repository `PushShield`, workflow `publish-marketplace.yml`, environment `marketplace`. The
+      policy is bound to these exact strings, so do not rename the workflow file or the environment.
+- [ ] GitHub → Settings → Environments → `marketplace` → add required reviewers, so publication keeps
+      a human gate.
+- [ ] For a **private** repository, exercise the new policy within 48 hours of creating it, or it must
+      be recreated.
+- [ ] Run **Actions → Publish to VS Code Marketplace → Run workflow** with `version: 0.1.0`. The
+      version must equal `package.json` and the `v0.1.0` tag must point at `HEAD`.
+
+Manual equivalent, if the workflow cannot be used (requires `@vscode/vsce` ≥ 4.1.0 and an
+OIDC-capable environment):
 
 ```sh
 cd vscode-extension
-npx @vscode/vsce publish --packagePath ../dist/release/PushShield-0.1.0-universal.vsix
-npx @vscode/vsce publish --packagePath ../dist/release/PushShield-0.1.0-win32-x64.vsix
-# …repeat for each target that should be installable
+npx --yes @vscode/vsce@^4.1.0 publish --oidc --target win32-x64 \
+  --packagePath ../dist/release/PushShield-0.1.0-win32-x64.vsix
+# …repeat for win32-arm64, linux-x64, linux-arm64, darwin-x64, darwin-arm64
 ```
 
-- [ ] Install from the Marketplace on a clean machine, enable protection, and confirm a known
-      `aws-access-key-id` test commit is blocked. Never test with a real credential.
+Do **not** publish `PushShield-0.1.0-universal.vsix` by default: it bundles six engines (≈9.6 MB) and
+exists for sideloading and unsupported platforms. Publish it only if Marketplace policy requires a
+platform-agnostic fallback.
+
+- [ ] Install from the Marketplace on a clean Windows machine, enable protection, and confirm a known
+      `aws-access-key-id` test commit is blocked. Never test with a real credential. This has **not**
+      been done — no clean-machine installation evidence exists yet.
 - [ ] Verify the listing links the repository, license, changelog, and the honest limitations.
 
 ## 6. After release

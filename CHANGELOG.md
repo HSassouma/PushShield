@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `docs/RELEASE-NOTES-v0.1.0.md`: the v0.1.0 release notes, including the per-target runtime table, hosted CI run URLs, integrity commands, and the full limitation disclosure set.
+- `.github/workflows/publish-marketplace.yml`: Marketplace publication via Trusted Publishing (OIDC, `id-token: write`, `marketplace` environment) with a version/tag/HEAD consistency gate and one `vsce publish --oidc --target <t>` per platform package. The universal package stays a sideload fallback and is excluded by default. Never run; it requires a publisher and a Trusted Publishing policy.
+- `scripts/verify-vsix.mjs`: verifies the release directory in one place — seven packages, a well-formed `SHA256SUMS`, matching checksums, and every bundled engine against its per-package manifest. Used locally, by the CI packaging job, and by the publish workflow.
+- Recorded the hosted CI evidence in `docs/VALIDATION-2026-12-03.md` §13 and `AUDIT.md` §11.
 - `.gitattributes` pins `eol=lf`, so a Windows checkout can no longer rewrite the Go sources (breaking gofmt) or the POSIX shell scripts. The shell scripts are committed with the executable bit set.
 
 - `docs/GITHUB-RELEASE-CHECKLIST.md`: exact manual steps for the first commit, repository creation, hosted CI verification, tag/release assets, signing, Marketplace publication, and rollback.
@@ -15,7 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Adversarial security suite (`internal/security`): hostile hook input, engine exit-code matrix, missing engine, chained-hook failures, concurrent pushes, concurrent hook installs, Unicode paths/refs, config-weakening attacks, oversized lines, binary credential containers, and end-to-end secret-leak checks across stdout, stderr and the report file.
 - Reproducible performance harness (`internal/perf`, gated by `PUSHSHIELD_PERF=1`): small incremental, medium, 500-commit/62 MB, many-files-clean, many-files-secrets, large-files, and multi-ref workloads; reports p50/p95, MB/s, allocations, Git subprocess count, live heap, and peak RSS on Windows.
 - Extension-host integration test improvements: consent buttons are now selected from the actual notification items, a single host can be run with `PUSHSHIELD_ONLY=corrupt`, and failures dump the observed notifications.
-- CI jobs for the race detector (Ubuntu, cgo available), five fuzz targets, the labeled accuracy corpus, the adversarial suite, and packaging/checksum verification; the performance harness runs on `workflow_dispatch`.
+- CI jobs for the race detector (Ubuntu, cgo available), five fuzz targets, the labeled accuracy corpus, the adversarial suite, and packaging/checksum verification; the performance harness runs on `workflow_dispatch`. All of these have now passed on hosted runners.
 - Labeled corpus expanded from 69 to 77 cases with PKCS#8, PGP and DSA key material, a GitHub PAT in a `.env` file, a JWT in a Cookie header, and digest/data-URI negatives.
 - Planning baseline: `ARCHITECTURE.md`, `SECURITY.md`, `docs/JSON-CONTRACT.md`, `ROADMAP.md`.
 - `TASKS.md` task board covering phases P0–P18 with task IDs, dependencies, acceptance criteria, and gates.
@@ -56,6 +60,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - An explicit `--report-file` write failure is reported as an error rather than a silent success.
 - Commit OIDs are verified with one `git cat-file --batch-check` process instead of one per commit.
 - Detection now uses declared required-literal prefilters; the 20k-added-line benchmark dropped from ~870 ms to ~65 ms (~13x) with an equality test proving identical matches.
+
+### Fixed (hosted CI)
+
+- `gofmt` and the packaging job failed on `windows-latest` because the checkout rewrote Go sources with CRLF and dropped the scripts' executable bit; `.gitattributes` now pins `eol=lf` and the scripts are committed executable (`0894659`).
+- The engine matrix failed on `macos-latest` and `windows-latest`: test and containment checks compared paths as strings, so macOS `/var` → `/private/var` and Windows 8.3 short names failed, and a Windows hook-lock create could race a delete. Containment now uses file identity and the lock treats access-denied as contention (`e263d54`).
+- All five fuzz matrix jobs rendered as `Fuzz smoke (Object)` because the job name interpolated the whole matrix object; the name now uses `matrix.pkg` and `matrix.fn`.
 
 ### Security
 

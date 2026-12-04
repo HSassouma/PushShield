@@ -19,8 +19,9 @@ First packaged version.
 
 ### Notes
 
-- Windows x64 is the only runtime-verified platform as of this release; the other targets are
-  cross-compiled and are verified on hosted CI.
+- The engine is runtime-verified on Windows x64, Linux x64 and macOS arm64 (local Windows runs plus
+  hosted GitHub Actions). win32-arm64, linux-arm64 and darwin-x64 are cross-compiled and
+  manifest-verified only. The extension UI itself has runtime evidence on Windows x64 only.
 - The engine binary is unsigned. Expect SmartScreen/Gatekeeper warnings.
 - Local hooks cannot stop `git push --no-verify`, and the hook has no wall-clock scan timeout.
 - The universal package is intended for local sideloading only.

@@ -140,22 +140,24 @@ tests including real-push E2E), race detector (ubuntu), adversarial suite, accur
 targets, extension type-check/unit tests/cross-compile/manifest verification, packaging with
 per-package engine verification and `SHA256SUMS`, and a `workflow_dispatch` performance job.
 
-Every step was executed locally on Windows and passed. **The workflow itself has not run on GitHub
-hosted runners**: this environment has no remote, no credentials, and no runner. CI execution is
-therefore *defined and locally mirrored*, not *observed*.
+**Observed on GitHub-hosted runners — see §13.** The statements in §9 and §11 that said CI had not
+executed were true of the 2026-12-03 local session and are superseded here.
 
 ## 9. Platform matrix
 
-| Target | Build | Runtime | Evidence |
-|---|---|---|---|
-| `win32-x64` | PASS | **TESTED** | full suite, E2E pushes, adversarial suite, packaged engine, Extension Host |
-| `win32-arm64` | PASS | Not run | cross-compiled only |
-| `linux-x64` | PASS | Not run here | cross-compiled; CI job defined |
-| `linux-arm64` | PASS | Not run | cross-compiled only |
-| `darwin-x64` | PASS | Not run | cross-compiled only |
-| `darwin-arm64` | PASS | Not run here | cross-compiled; CI `macos-latest` (arm64) defined |
+| Target | Build | Runtime (engine) | Runtime (extension UI) | Evidence |
+|---|---|---|---|---|
+| `win32-x64` | PASS | **TESTED** (local + hosted) | **TESTED** (local Extension Host only) | local full suite, E2E pushes, adversarial suite, packaged engine, Extension Host; hosted `Engine (windows-latest)` |
+| `win32-arm64` | PASS | Not run | Not run | cross-compiled only |
+| `linux-x64` | PASS | **TESTED** (hosted) | Not run | local suite on Windows; hosted `Engine (ubuntu-latest)` + race detector + adversarial + accuracy + fuzz + packaging |
+| `linux-arm64` | PASS | Not run | Not run | cross-compiled only |
+| `darwin-x64` | PASS | Not run | Not run | cross-compiled only |
+| `darwin-arm64` | PASS | **TESTED** (hosted) | Not run | hosted `Engine (macos-latest)`, which is arm64 |
 
-Cross-compilation is not runtime evidence. Only Windows x64 has execution evidence in this session.
+Cross-compilation is not runtime evidence. Engine runtime evidence now covers `windows/amd64`,
+`linux/amd64` and `darwin/arm64` — the three hosted runner architectures. No extension UI evidence
+exists outside Windows x64, and no runtime evidence exists for either arm64 Windows or x64 macOS.
+The `windows-latest` runner is x64, so `win32-arm64` remains build-verified only.
 
 ## 10. Code signing and release
 
@@ -166,10 +168,13 @@ credential handling rules, and the honest current status: **unsigned, checksums 
 
 ## 11. Remaining risks and limitations
 
-1. **Cross-platform runtime is unverified** beyond Windows x64. The POSIX shim is exercised through
-   `sh` on Windows, which is indicative but not a substitute for Linux/macOS execution.
-2. **Race detection has not run** (no cgo compiler). No race-freedom claim is made; CI runs it where
-   supported.
+1. **Cross-platform runtime is partially verified.** The engine now runs its full suite on hosted
+   `linux/amd64`, `darwin/arm64` and `windows/amd64` (§13), but the arm64 Windows and x64 macOS
+   targets remain build-verified only, and the extension UI has run only on Windows x64. The POSIX
+   hook shim is additionally exercised through `sh` on Windows, which is indicative but not a
+   substitute for a Linux/macOS run of the hook itself; hosted CI runs the Go tests, not the shim.
+2. **Race detection has run on `linux/amd64` only.** Locally it was impossible (no cgo compiler).
+   The hosted `Race detector` job ran `go test -race ./...` and passed (§13).
 3. **No wall-clock scan timeout.** A hung engine blocks the push indefinitely: fail-closed holds
    (the push is never allowed), but the developer's terminal stalls and `--no-verify` pressure rises.
    Recovery is manual (interrupt, or kill the engine). The extension client has a 60 s timeout with
@@ -182,7 +187,10 @@ credential handling rules, and the honest current status: **unsigned, checksums 
 6. **`--no-verify` bypasses the hook by design.** Local enforcement is a guardrail.
 7. **The engine binary is unsigned**, and the manifest protects against corruption/packaging errors,
    not against a malicious replacement of the extension package.
-8. **CI has not executed on hosted runners**; cross-platform claims depend on it.
+8. **CI has executed on hosted runners** (§13): `linux/amd64`, `darwin/arm64` and `windows/amd64`
+   engine runtime, race detector, adversarial, accuracy, fuzz, extension unit tests and packaging all
+   pass. Still unverified at runtime: `win32-arm64`, `linux-arm64`, `darwin-x64`, the extension UI
+   outside Windows x64, a Marketplace install on a clean machine, and any signed artifact.
 9. **The corrupt-engine notification text is not asserted** because of the Extension Host API
    instance behavior described in §7.
 10. **`detection.scanCommitMessages` exists in config but commit messages are not scanned**; the
@@ -192,7 +200,95 @@ credential handling rules, and the honest current status: **unsigned, checksums 
 
 Measured against the acceptance criteria: accuracy measured and gated; adversarial suite with two
 high findings fixed; fail-closed verified; Windows x64 runtime verified including the extension UI;
-fuzzing executed; performance measured against defined workloads; packaging verified; signing and
-cross-platform runtime explicitly outstanding. Approximately **90% complete by verified work**.
+engine runtime verified on `linux/amd64` and `darwin/arm64` by hosted CI; race detector, five fuzz
+targets, packaging and checksums executed on hosted runners; performance measured both locally and on
+hosted Linux; packaging verified. Signing and Marketplace publication remain outstanding, as do the
+three unexercised build targets. Approximately **92% complete by verified work**.
+
+---
+
+## 13. Hosted GitHub Actions execution (2026-12-04)
+
+Repository: <https://github.com/HSassouma/PushShield> (private at the time of writing). Every result
+below is from a completed GitHub-hosted run, read from the Actions API — not inferred from the
+workflow file.
+
+### 13.1 Run history
+
+| Run | Event | Commit | Result | URL |
+|---|---|---|---|---|
+| 47121933757 | push | `2f4f800` | **failure** | <https://github.com/HSassouma/PushShield/actions/runs/47121933757> |
+| 47124704658 | push | `0894659` | **failure** | <https://github.com/HSassouma/PushShield/actions/runs/47124704658> |
+| 47128532987 | push | `e263d54` | **success** (14 jobs; performance skipped) | <https://github.com/HSassouma/PushShield/actions/runs/47128532987> |
+| 47313647531 | `workflow_dispatch` | `e263d54` | **success** (15 jobs; performance included) | <https://github.com/HSassouma/PushShield/actions/runs/47313647531> |
+
+### 13.2 First two runs failed for real, cross-platform reasons
+
+Both failures were reproduced and fixed in source; no test was weakened, skipped or suppressed.
+
+| Run | Failing job / step | Cause | Fix commit |
+|---|---|---|---|
+| 47121933757 | `Engine (windows-latest)` — Check formatting; `Extension unit tests and engines` — Cross-compile bundled engines; `Packaging and checksums` — Build all platform packages; `Engine (macos-latest)` cancelled by the matrix | Windows checkout rewrote the Go sources with CRLF under `core.autocrlf`, so `gofmt -l` reported files and the POSIX scripts lost their executable bit | `0894659` (`.gitattributes` pins `eol=lf`; scripts committed with the exec bit) |
+| 47124704658 | `Engine (macos-latest)` and `Engine (windows-latest)` — Unit, integration and real-push E2E tests | Path identity compared by string, so macOS `/var` → `/private/var` and Windows 8.3 short names failed containment; plus a Windows hook-lock race | `e263d54` |
+
+The Ubuntu leg passed on the first run, which is why the defects were platform-specific rather than
+generic. This is exactly the class of failure local Windows-only testing cannot surface.
+
+### 13.3 Job results, run 47313647531 (final, `workflow_dispatch`)
+
+| Job | Runner | Result |
+|---|---|---|
+| `Engine (ubuntu-latest)` | ubuntu-latest / x64 | success |
+| `Engine (macos-latest)` | macos-latest / arm64 | success |
+| `Engine (windows-latest)` | windows-latest / x64 | success |
+| `Race detector` | ubuntu-latest / x64 | success |
+| `Adversarial suite` | ubuntu-latest | success |
+| `Detection accuracy` | ubuntu-latest | success |
+| `Fuzz smoke` ×5 (`diffscan`, `pushscope`, `rules`, `config`, `allowlist`) | ubuntu-latest | success |
+| `Extension unit tests and engines` | ubuntu-latest | success |
+| `Packaging and checksums` | ubuntu-latest | success |
+| `Performance workloads` | ubuntu-latest | success |
+
+Run 47128532987 produced the same results with `Performance workloads` skipped (the job is gated on
+`workflow_dispatch`). The extension's Extension Development Host test is not part of CI; its evidence
+remains the local Windows result in §7.
+
+### 13.4 Hosted performance numbers (`linux/amd64`, Go 1.27.4, 1 vCPU class runner)
+
+From the `Performance workloads` job log of run 47313647531. `MB` is added patch bytes inspected;
+`git` is Git subprocesses per scan.
+
+| Workload | Commits | MB | p50 | p95 | MB/s | Allocated | Allocations | git | Live heap |
+|---|---|---|---|---|---|---|---|---|---|
+| small-incremental | 1 | 0.0 | 7.7 ms | 7.7 ms | 0.8 | 0.2 MB | 951 | 4 | 1.9 MB |
+| medium-50-commits | 50 | 3.7 | 131.0 ms | 133.9 ms | 28.5 | 35.9 MB | 261,130 | 4 | 2.5 MB |
+| large-500-commits-50MB | 500 | 62.5 | 1,967.0 ms | 1,973.2 ms | 31.8 | 501.6 MB | 3,745,848 | 4 | 1.2 MB |
+| many-files-clean | 1 | 0.5 | 38.3 ms | 39.3 ms | 13.6 | 6.2 MB | 50,756 | 4 | 1.4 MB |
+| many-files-secrets | 1 | 0.5 | 65.5 ms | 101.1 ms | 7.1 | 15.3 MB | 98,871 | 4 | 5.3 MB |
+| large-files | 1 | 3.2 | 796.7 ms | 833.2 ms | 4.1 | 197.2 MB | 951,290 | 4 | 49.3 MB |
+| multiple-refs | 50 | 3.7 | 147.8 ms | 150.5 ms | 25.3 | 36.1 MB | 261,454 | 8 | 2.4 MB |
+
+End-to-end CLI small-incremental budget: `median=20 ms p95=23 ms (budget 1500 ms)` — PASS.
+
+These are Linux numbers on shared hosted hardware and are not directly comparable to the Windows
+figures in §4 (different CPU, filesystem and Git build). Both satisfy the documented budgets; the
+62.5 MB workload stays well inside the 30 s large-workload budget at 31.8 MB/s.
+
+The job log also shows a benign Actions warning, `Restore cache failed: Dependencies file is not
+found ... Supported file pattern: go.sum`. The module has no dependencies, so no `go.sum` exists;
+the Go build cache simply is not restored. It is a warning, not a failure, and no caching claim is
+made for the Go jobs.
+
+### 13.5 What this evidence does and does not establish
+
+Establishes, by execution: the engine's format, vet, unit, integration, CLI, E2E, corpus, adversarial
+and race behavior on `linux/amd64`, `darwin/arm64` and `windows/amd64`; the extension's type-check and
+17 Node unit tests on Linux; six-target cross-compilation and manifest verification on Linux; seven
+VSIX packages with per-package engine hashes and `SHA256SUMS` on Linux; fuzzing on Linux.
+
+Does not establish: any runtime behavior on `win32-arm64`, `linux-arm64` or `darwin-x64`; the
+Extension Development Host beyond Windows x64; the installed-hook shim on Linux/macOS (CI runs Go
+tests, not a real `git push` through the POSIX hook); a Marketplace install; any signed artifact.
+Signing status is unchanged — nothing is signed (§10, `docs/RELEASE-SIGNING.md`).
 The remaining gap is dominated by runtime evidence on Linux/macOS, the race detector, signing, and
 executing CI on hosted runners — not by unimplemented product behavior.

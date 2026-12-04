@@ -414,7 +414,8 @@ The hook-invoked end-to-end latency budget (1.5 s median) was also not separatel
    pass unless `strictLargeFiles` is enabled.
 6. **The engine manifest is generated, not signed.** Hashes protect against corruption and packaging
    mistakes, not against a malicious replacement of the extension package itself.
-7. **CI is defined but has not run**, and no Marketplace publish or release signing was performed.
+7. **CI is defined but has not run** *(superseded: hosted runs are recorded in §11)*, and no
+   Marketplace publish or release signing was performed.
 8. **No fuzzing campaign** was run for the diff parser or hook-stdin parser.
 
 ### 9.6 Completion estimate
@@ -449,8 +450,37 @@ Summary of what was executed on this machine (Windows 11, Go 1.27.4, Node 24.20.
   incremental CLI 202–385 ms median (1.5 s budget), 9.7 MB peak RSS.
 - Extension: 17/17 Node tests and both real VS Code Extension Development Host runs pass.
 - Packaging: seven VSIX rebuilt, every bundled engine hash-verified, `SHA256SUMS` checked.
-- Not run: `go test -race` (no cgo compiler here), and the CI workflow on hosted runners (no remote
-  or credentials). Linux/macOS runtime remains cross-compiled only. Nothing is signed or published.
+- Not run in this local session: `go test -race` (no cgo compiler here), and the CI workflow on
+  hosted runners. Both were subsequently executed on GitHub-hosted runners — see §11. Nothing is
+  signed, and nothing has been published to the Marketplace.
 
-Approximately **90% complete by verified work**; the remainder is cross-platform runtime evidence,
-race detection, signing, and hosted CI execution.
+Approximately **92% complete by verified work** at the end of 2026-12-04; the remainder is signing,
+Marketplace publication, the three unexercised build targets, and extension-UI evidence outside
+Windows x64.
+
+---
+
+## 11. Hosted CI and release preparation (2026-12-04)
+
+`docs/VALIDATION-2026-12-03.md` §13 is the authoritative evidence log for this section.
+
+- **Repository:** <https://github.com/HSassouma/PushShield>, private, default branch `main`.
+- **History:** `2f4f800` (`PushShield 0.1.0: local-first push protection`), `0894659`, `e263d54`.
+  No tag, no GitHub Release, no Marketplace publication.
+- **CI observed:** run [47313647531](https://github.com/HSassouma/PushShield/actions/runs/47313647531)
+  (`workflow_dispatch`, `e263d54`) passed all 15 jobs, including `Performance workloads`. Run
+  [47128532987](https://github.com/HSassouma/PushShield/actions/runs/47128532987) passed the other 14
+  on push.
+- **Two prior runs failed for genuine platform defects** and were fixed in source, not by weakening
+  tests: CRLF checkout breaking `gofmt` and the scripts' exec bits (`0894659`), then POSIX path
+  identity (`/var` → `/private/var`), Windows 8.3 short names and a Windows hook-lock race
+  (`e263d54`).
+- **Runtime evidence now covers** `windows/amd64`, `linux/amd64` and `darwin/arm64` for the engine,
+  including the race detector on Linux. `win32-arm64`, `linux-arm64` and `darwin-x64` remain
+  build-only. The extension UI still has Windows x64 evidence only.
+- **Marketplace preparation:** a Trusted Publishing workflow
+  (`.github/workflows/publish-marketplace.yml`, OIDC, no stored PAT) and a shared package verifier
+  (`scripts/verify-vsix.mjs`) are committed. Neither has been run: publishing needs a Marketplace
+  publisher, a Trusted Publishing policy, and explicit owner authorization.
+- **Outstanding owner actions:** make the repository public, create the `v0.1.0` tag and GitHub
+  Release, register the publisher/policy, and decide on code signing (all currently unsigned).

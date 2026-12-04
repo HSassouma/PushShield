@@ -4,12 +4,12 @@ Single source of truth for work status. Read this file before starting any sessi
 
 Companion documents: `ROADMAP.md` (phase narrative), `ARCHITECTURE.md` (design), `SECURITY.md` (security model), `docs/JSON-CONTRACT.md` (interface), `docs/OPEN-QUESTIONS.md` (decisions needed).
 
-**Current state (verified 2026-12-03):** the engine, hook lifecycle, extension, tests, accuracy corpus, benchmark, adversarial suite, and packaging are implemented. Windows/amd64 runtime behavior is verified, including the extension inside a real VS Code Extension Development Host; Linux and macOS are cross-compiled only (CI jobs exist but have not run on hosted runners from this environment). Individual task boxes below record granular session history and are intentionally not bulk-ticked; the phase-level truth is this table, backed by evidence in `AUDIT.md` §10.
+**Current state (verified 2026-12-04):** the engine, hook lifecycle, extension, tests, accuracy corpus, benchmark, adversarial suite, and packaging are implemented. Engine runtime behavior is verified on `windows/amd64` (local, including the extension inside a real VS Code Extension Development Host) and, through hosted GitHub Actions, on `linux/amd64` and `darwin/arm64` — including the race detector, adversarial suite, accuracy gates, five fuzz targets and packaging. `win32-arm64`, `linux-arm64` and `darwin-x64` are cross-compiled only. No tag, Release, or Marketplace publication exists; nothing is signed. Individual task boxes below record granular session history and are intentionally not bulk-ticked; the phase-level truth is this table, backed by evidence in `AUDIT.md` §10–§11 and `docs/VALIDATION-2026-12-03.md` §13.
 
 | Phase | Verified status | Evidence |
 |---|---|---|
 | P0 | Complete | Approved design documents. |
-| P1 | Complete for build/test/lint scripts; **CI workflow added but not executed here** | `scripts/build.sh`, `test.sh`, `lint.sh`; `.github/workflows/ci.yml`. |
+| P1 | Complete; **CI verified on hosted runners** | `scripts/build.sh`, `test.sh`, `lint.sh`; `.github/workflows/ci.yml`; runs [47128532987](https://github.com/HSassouma/PushShield/actions/runs/47128532987) and [47313647531](https://github.com/HSassouma/PushShield/actions/runs/47313647531) pass. |
 | P2 | Complete | CLI/config/exit-code tests. |
 | P3 | Complete | `pushscope` tests + E2E delete/tag/force-push/new-branch. |
 | P4 | Complete | `diffscan` parser tests. |
@@ -21,10 +21,10 @@ Companion documents: `ROADMAP.md` (phase narrative), `ARCHITECTURE.md` (design),
 | P12 | Complete | E2E JSON contract assertions. |
 | P13 | Complete for the tested matrix; no open high findings | `internal/security` (hostile input, engine exit matrix, missing engine, chaining, concurrency, Unicode, config attacks, leaks, binary containers); five 30s fuzz campaigns (~9.8M execs); two high findings fixed. No wall-clock scan timeout (documented liveness risk). |
 | P14 | Measured on one Windows machine, seven workloads | 500 commits / 62.5 MB: p50 3.83 s, p95 3.85 s, 16.3 MB/s, 502 MB allocated, 3.7M allocs, 4 Git subprocesses; small incremental CLI median 202–385 ms (1.5 s budget), peak RSS 9.7 MB. Table in `AUDIT.md` §10.4. |
-| P15 | Compile-verified for all six targets; **runtime-tested on Windows x64 only** | `scripts/cross.sh` rebuilds all six; packaged engines hash-verified; CI matrix adds ubuntu/macOS/Windows runtime (not yet executed here). |
+| P15 | Compile-verified for all six targets; **engine runtime-tested on win32-x64, linux-x64 and darwin-arm64** | `scripts/cross.sh` rebuilds all six; packaged engines hash-verified; hosted matrix runs the full suite on ubuntu x64, macOS arm64 and Windows x64. `win32-arm64`, `linux-arm64`, `darwin-x64` remain build-only; extension UI evidence is Windows x64 only. |
 | P16 | Complete for current behavior | Docs synchronized with verified state. |
-| P17 | Packaging verified locally; **CI/release jobs not executed on hosted runners** | Seven rebuilt VSIX packages, every bundled engine hash-verified inside each package, `SHA256SUMS` checked. CI jobs added for packaging and checksums. |
-| P18 | Partial | Acceptance evidence recorded in `AUDIT.md` §10; cross-platform runtime beyond Windows x64, race detection on a cgo host, signing, and Marketplace publish remain open. |
+| P17 | Packaging verified locally **and in hosted CI**; no release published | Seven rebuilt VSIX packages, every bundled engine hash-verified inside each package, `SHA256SUMS` verified by `scripts/verify-vsix.mjs` locally and in the hosted `Packaging and checksums` job. Trusted Publishing workflow prepared but never run. |
+| P18 | Partial | Acceptance evidence in `AUDIT.md` §10–§11 and `docs/VALIDATION-2026-12-03.md` §13; signing, Marketplace publish, the arm64-Windows/x64-macOS targets, and extension-UI evidence outside Windows x64 remain open. |
 
 ---
 

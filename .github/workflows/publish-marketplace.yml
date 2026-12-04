@@ -1,0 +1,133 @@
+# Publishes the six platform-specific VSIX packages to the Visual Studio
+# Marketplace. The universal package is a sideloading fallback and is not
+# published unless explicitly requested.
+name: Publish to VS Code Marketplace
+
+# Trusted Publishing (federated identity): no PAT is stored. The Marketplace
+# policy must name this exact workflow file and the `marketplace` environment.
+# Because the policy is bound to this filename, do not rename this file.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish; must match vscode-extension/package.json"
+        required: true
+        type: string
+      include_universal:
+        description: "Also publish the universal fallback package (sideload only by default)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    # Must match the environment registered in the Marketplace Trusted
+    # Publishing policy. Add required reviewers here to keep a human gate.
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write # mints the short-lived OIDC token the Marketplace exchanges
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # full history so the release tag can be verified
+          fetch-tags: true
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: vscode-extension/package-lock.json
+
+      - name: Verify the requested version is the committed version and tagged
+        shell: bash
+        # The input reaches the shell only through env, never interpolated into
+        # the script body.
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          case "$VERSION" in
+            *[!0-9A-Za-z.+-]*|'')
+              echo "invalid version: $VERSION" >&2
+              exit 1
+              ;;
+          esac
+          pkg=$(node -p 'require("./vscode-extension/package.json").version')
+          if [ "$pkg" != "$VERSION" ]; then
+            echo "package.json is $pkg but publish requested $VERSION" >&2
+            exit 1
+          fi
+          tag="v$VERSION"
+          if ! git rev-parse -q --verify "refs/tags/${tag}" > /dev/null; then
+            echo "tag ${tag} does not exist; tag the release before publishing" >&2
+            exit 1
+          fi
+          if [ "$(git rev-parse "${tag}^{commit}")" != "$(git rev-parse HEAD)" ]; then
+            echo "${tag} does not point at HEAD; publish from the tagged commit" >&2
+            exit 1
+          fi
+
+      - name: Build the seven packages
+        shell: bash
+        run: ./scripts/package-vsix.sh
+
+      - name: Verify checksums and every bundled engine
+        shell: bash
+        run: node scripts/verify-vsix.mjs
+
+      - name: Install the publishing CLI
+        run: npm install --global @vscode/vsce@^4.1.0
+
+      - name: Publish each platform package with OIDC
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          INCLUDE_UNIVERSAL: ${{ inputs.include_universal }}
+        run: |
+          set -euo pipefail
+          targets=(win32-x64 win32-arm64 linux-x64 linux-arm64 darwin-x64 darwin-arm64)
+          if [ "$INCLUDE_UNIVERSAL" = "true" ]; then
+            targets+=(universal)
+          fi
+          for target in "${targets[@]}"; do
+            echo "::group::publish $target"
+            args=(publish --oidc --skip-duplicate
+              --packagePath "dist/release/PushShield-${VERSION}-${target}.vsix")
+            # "universal" is not a vsce --target value: that package carries the
+            # default target platform, so --target is passed only for real ones.
+            if [ "$target" != "universal" ]; then
+              args+=(--target "$target")
+            fi
+            vsce "${args[@]}"
+            echo "::endgroup::"
+          done
+
+      - name: Summarize
+        shell: bash
+        run: |
+          {
+            echo "### Marketplace publication"
+            echo
+            echo "- Version: \`${{ inputs.version }}\`"
+            echo "- Authentication: Trusted Publishing (OIDC), no stored token"
+            echo "- Universal package included: \`${{ inputs.include_universal }}\`"
+            echo
+            echo "Confirm the listing and each platform package at"
+            echo "https://marketplace.visualstudio.com/items?itemName=pushshield.pushshield"
+          } >> "$GITHUB_STEP_SUMMARY"
