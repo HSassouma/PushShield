@@ -221,6 +221,12 @@ workflow file.
 | 47124704658 | push | `0894659` | **failure** | <https://github.com/HSassouma/PushShield/actions/runs/47124704658> |
 | 47128532987 | push | `e263d54` | **success** (14 jobs; performance skipped) | <https://github.com/HSassouma/PushShield/actions/runs/47128532987> |
 | 47313647531 | `workflow_dispatch` | `e263d54` | **success** (15 jobs; performance included) | <https://github.com/HSassouma/PushShield/actions/runs/47313647531> |
+| 47319066168 | push | `ee9a9db` | **success** (14 jobs; performance skipped) | <https://github.com/HSassouma/PushShield/actions/runs/47319066168> |
+
+Run 47319066168 is the first run of the current `ci.yml`: the packaging job calls
+`scripts/verify-vsix.mjs` and the fuzz legs are reported individually
+(`Fuzz smoke (internal/rules FuzzMatchLine)`, etc.) rather than five identical
+`Fuzz smoke (Object)` entries.
 
 ### 13.2 First two runs failed for real, cross-platform reasons
 
