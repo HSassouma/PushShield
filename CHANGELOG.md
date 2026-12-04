@@ -80,4 +80,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Release history
 
-No tagged release or Marketplace publication yet. `v0.1.0` packages are built locally by `scripts/package-vsix.sh` (six platform targets plus a universal fallback) with verified engine hashes.
+- **v0.1.0 — 2026-12-04.** First public release: <https://github.com/HSassouma/PushShield/releases/tag/v0.1.0>, tagged on `1538d46`. Seven VSIX packages (six targets plus a universal sideload fallback) and `SHA256SUMS`, all unsigned, with verified per-package engine hashes. No Marketplace publication.

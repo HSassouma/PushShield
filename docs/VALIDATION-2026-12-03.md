@@ -222,6 +222,7 @@ workflow file.
 | 47128532987 | push | `e263d54` | **success** (14 jobs; performance skipped) | <https://github.com/HSassouma/PushShield/actions/runs/47128532987> |
 | 47313647531 | `workflow_dispatch` | `e263d54` | **success** (15 jobs; performance included) | <https://github.com/HSassouma/PushShield/actions/runs/47313647531> |
 | 47319066168 | push | `ee9a9db` | **success** (14 jobs; performance skipped) | <https://github.com/HSassouma/PushShield/actions/runs/47319066168> |
+| 47326414709 | push | `1538d46` (tagged `v0.1.0`) | **success** (14 jobs; performance skipped) | <https://github.com/HSassouma/PushShield/actions/runs/47326414709> |
 
 Run 47319066168 is the first run of the current `ci.yml`: the packaging job calls
 `scripts/verify-vsix.mjs` and the fuzz legs are reported individually

@@ -464,9 +464,12 @@ Windows x64.
 
 `docs/VALIDATION-2026-12-03.md` §13 is the authoritative evidence log for this section.
 
-- **Repository:** <https://github.com/HSassouma/PushShield>, private, default branch `main`.
-- **History:** `2f4f800` (`PushShield 0.1.0: local-first push protection`), `0894659`, `e263d54`.
-  No tag, no GitHub Release, no Marketplace publication.
+- **Repository:** <https://github.com/HSassouma/PushShield>, **public**, default branch `main`.
+- **History:** `2f4f800` (`PushShield 0.1.0: local-first push protection`), `0894659`, `e263d54`,
+  `ee9a9db`, `d297160`, `1538d46` (tagged `v0.1.0`).
+- **Release:** `v0.1.0` published 2026-12-04 with seven VSIX packages and `SHA256SUMS` —
+  <https://github.com/HSassouma/PushShield/releases/tag/v0.1.0>. Unsigned. Downloaded assets were
+  re-verified against `SHA256SUMS`. No Marketplace publication.
 - **CI observed:** run [47313647531](https://github.com/HSassouma/PushShield/actions/runs/47313647531)
   (`workflow_dispatch`, `e263d54`) passed all 15 jobs, including `Performance workloads`. Run
   [47128532987](https://github.com/HSassouma/PushShield/actions/runs/47128532987) passed the other 14
@@ -480,7 +483,8 @@ Windows x64.
   build-only. The extension UI still has Windows x64 evidence only.
 - **Marketplace preparation:** a Trusted Publishing workflow
   (`.github/workflows/publish-marketplace.yml`, OIDC, no stored PAT) and a shared package verifier
-  (`scripts/verify-vsix.mjs`) are committed. Neither has been run: publishing needs a Marketplace
-  publisher, a Trusted Publishing policy, and explicit owner authorization.
-- **Outstanding owner actions:** make the repository public, create the `v0.1.0` tag and GitHub
-  Release, register the publisher/policy, and decide on code signing (all currently unsigned).
+  (`scripts/verify-vsix.mjs`) are committed, and the extension now ships a 128×128 icon. The workflow
+  has never run: publishing needs a registered `pushshield` publisher, a Trusted Publishing policy
+  bound to this workflow and the `marketplace` environment, and explicit owner authorization.
+- **Outstanding owner actions:** register the publisher and Trusted Publishing policy, dispatch the
+  publish workflow, and decide on code signing (all artifacts are currently unsigned).

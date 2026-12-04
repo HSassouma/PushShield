@@ -5,16 +5,16 @@ hosted runners (see `docs/VALIDATION-2026-12-03.md` §13).
 
 | Item | State |
 |---|---|
-| Repository | <https://github.com/HSassouma/PushShield> — **private** |
-| Commits | `2f4f800` (0.1.0), `0894659`, `e263d54` |
-| CI | run 47313647531: all 15 jobs pass |
-| Tag / Release | **none** |
+| Repository | <https://github.com/HSassouma/PushShield> — **public** |
+| Commits | `2f4f800` (0.1.0), `0894659`, `e263d54`, `ee9a9db`, `d297160`, `1538d46` (tagged) |
+| CI | run 47326414709 on the tagged commit: all 14 jobs pass |
+| Tag / Release | **`v0.1.0` published** — <https://github.com/HSassouma/PushShield/releases/tag/v0.1.0> (7 VSIX + `SHA256SUMS`) |
 | Marketplace | **nothing published**; no publisher registered from this session |
 | Signing | **unsigned**; checksums only |
 
-Scope note: commits, the remote, and pushes were authorized and performed. Making the repository
-public, creating the tag and GitHub Release, and publishing any VSIX each require the owner's
-explicit confirmation and are **not** done.
+Scope note: commits, the remote, pushes, the visibility change, and the tag/Release were authorized
+and performed with the owner's explicit confirmation. **Marketplace publication is the one remaining
+gated action** and has not been attempted.
 
 ## 0. Preconditions
 
@@ -88,16 +88,18 @@ git tag -a v0.1.0 -m "PushShield 0.1.0"
 git push origin v0.1.0
 ```
 
-Draft a GitHub release for `v0.1.0` and attach:
+Published 2026-12-04 on commit `1538d46` with all eight assets:
 
-- [ ] `PushShield-0.1.0-win32-x64.vsix`
-- [ ] `PushShield-0.1.0-win32-arm64.vsix`
-- [ ] `PushShield-0.1.0-linux-x64.vsix`
-- [ ] `PushShield-0.1.0-linux-arm64.vsix`
-- [ ] `PushShield-0.1.0-darwin-x64.vsix`
-- [ ] `PushShield-0.1.0-darwin-arm64.vsix`
-- [ ] `PushShield-0.1.0-universal.vsix`
-- [ ] `SHA256SUMS`
+- [x] `PushShield-0.1.0-win32-x64.vsix`
+- [x] `PushShield-0.1.0-win32-arm64.vsix`
+- [x] `PushShield-0.1.0-linux-x64.vsix`
+- [x] `PushShield-0.1.0-linux-arm64.vsix`
+- [x] `PushShield-0.1.0-darwin-x64.vsix`
+- [x] `PushShield-0.1.0-darwin-arm64.vsix`
+- [x] `PushShield-0.1.0-universal.vsix`
+- [x] `SHA256SUMS`
+- [x] `win32-x64` and `linux-x64` re-downloaded anonymously from the release and checked against
+      `SHA256SUMS`; both match, and the digest equals the locally built package.
 
 Prepared notes: `docs/RELEASE-NOTES-v0.1.0.md`.
 
