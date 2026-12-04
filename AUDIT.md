@@ -481,10 +481,11 @@ Windows x64.
 - **Runtime evidence now covers** `windows/amd64`, `linux/amd64` and `darwin/arm64` for the engine,
   including the race detector on Linux. `win32-arm64`, `linux-arm64` and `darwin-x64` remain
   build-only. The extension UI still has Windows x64 evidence only.
-- **Marketplace preparation:** a Trusted Publishing workflow
-  (`.github/workflows/publish-marketplace.yml`, OIDC, no stored PAT) and a shared package verifier
-  (`scripts/verify-vsix.mjs`) are committed, and the extension now ships a 128×128 icon. The workflow
-  has never run: publishing needs a registered `pushshield` publisher, a Trusted Publishing policy
-  bound to this workflow and the `marketplace` environment, and explicit owner authorization.
-- **Outstanding owner actions:** register the publisher and Trusted Publishing policy, dispatch the
-  publish workflow, and decide on code signing (all artifacts are currently unsigned).
+- **Marketplace preparation:** a Trusted Publishing workflow (`.github/workflows/publish.yml`,
+  OIDC, no stored PAT, no GitHub environment, `confirm_publish` defaulting to false) and a shared
+  package verifier (`scripts/verify-vsix.mjs`, which also checks each VSIX's declared target
+  platform) are committed, and the extension now ships a 128×128 icon. The workflow has never run:
+  publishing needs a Trusted Publishing policy bound to `HSassouma/PushShield`, workflow
+  `publish.yml`, with an empty environment field, plus explicit owner authorization.
+- **Outstanding owner actions:** create the Trusted Publishing policy, dispatch the publish workflow,
+  and decide on code signing (all artifacts are currently unsigned).

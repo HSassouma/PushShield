@@ -91,7 +91,7 @@ internal/                  cli, gitx, pushscope, diffscan, rules, entropy, confi
 vscode-extension/          TypeScript orchestration + UI, bundled engine per target
 docs/                      contract and open questions
 scripts/                   build, test, lint, cross-compile, manifest, packaging
-.github/workflows/         ci.yml (verified on hosted runners) + publish-marketplace.yml (OIDC, not yet run)
+.github/workflows/         ci.yml (verified on hosted runners) + publish.yml (Marketplace OIDC, never run)
 ```
 
 ## Development prerequisites

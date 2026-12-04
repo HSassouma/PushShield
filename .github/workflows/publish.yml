@@ -1,0 +1,219 @@
+# Publishes the six platform-specific VSIX packages to the Visual Studio
+# Marketplace using Trusted Publishing (GitHub Actions OIDC). No PAT or any
+# other Marketplace credential is stored in this repository.
+#
+# Publication is manual by design: the only trigger is workflow_dispatch, and
+# the `publish` job runs only when `confirm_publish` is explicitly true and the
+# `validate` job has passed. With the default input the workflow builds,
+# packages and verifies everything without contacting the Marketplace.
+#
+# The Marketplace Trusted Publishing policy is bound to this exact filename, so
+# renaming or moving this file breaks authentication. See
+# docs/MARKETPLACE-TRUSTED-PUBLISHING.md.
+name: Publish to VS Code Marketplace
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish; must match vscode-extension/package.json"
+        required: true
+        type: string
+      confirm_publish:
+        description: "Publish to the Marketplace (false = validate and package only)"
+        required: false
+        type: boolean
+        default: false
+
+# Least privilege by default; only the publish job widens this, and only with
+# id-token: write so it can request the short-lived OIDC token.
+permissions:
+  contents: read
+
+# A publication is not cancellable: interrupting it midway would leave the
+# platform packages at different versions.
+concurrency:
+  group: marketplace-publish
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: vscode-extension/package-lock.json
+
+      - name: Check formatting
+        shell: bash
+        run: test -z "$(gofmt -l cmd internal)"
+
+      - name: Build the engine
+        run: go build ./...
+
+      - run: go vet ./...
+
+      - name: Engine unit, integration and real-push E2E tests
+        run: go test ./... -count=1 -timeout 15m
+
+      - name: Install extension dependencies
+        working-directory: vscode-extension
+        run: npm ci
+
+      - name: Type-check the extension
+        working-directory: vscode-extension
+        run: npm run check-types
+
+      - name: Extension unit tests
+        working-directory: vscode-extension
+        run: npm test
+
+      - name: Build the six platform engines and the seven VSIX packages
+        shell: bash
+        # package-vsix.sh cross-compiles all six engines, packages each platform
+        # plus the universal fallback, and writes SHA256SUMS. The commit is
+        # embedded so a published engine is traceable to its source revision.
+        env:
+          COMMIT: ${{ github.sha }}
+        run: ./scripts/package-vsix.sh
+
+      - name: Verify checksums, engine hashes and platform identities
+        shell: bash
+        run: node scripts/verify-vsix.mjs
+
+      - name: Confirm the Marketplace publication set
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./vscode-extension/package.json").version')
+          targets=(win32-x64 win32-arm64 linux-x64 linux-arm64 darwin-x64 darwin-arm64)
+          for target in "${targets[@]}"; do
+            file="dist/release/PushShield-${version}-${target}.vsix"
+            test -f "$file" || { echo "missing $file" >&2; exit 1; }
+          done
+          # The universal package carries all six engines and is a sideloading
+          # fallback; it is deliberately never published.
+          test -f "dist/release/PushShield-${version}-universal.vsix"
+          echo "Marketplace set: ${targets[*]} (universal excluded)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pushshield-vsix
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish ${{ inputs.version }} with OIDC
+    needs: validate
+    # Publication requires the explicit confirmation and a green validate job.
+    if: ${{ inputs.confirm_publish == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # mints the short-lived OIDC token vsce exchanges
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # The exact packages that passed validation are published; nothing is
+      # rebuilt here.
+      - uses: actions/download-artifact@v4
+        with:
+          name: pushshield-vsix
+          path: dist/release
+
+      - name: Verify the downloaded packages again
+        shell: bash
+        run: node scripts/verify-vsix.mjs
+
+      - name: Check version and publisher against the VSIX manifests
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          EXPECTED_PUBLISHER: PushShield
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const { execFileSync } = require("node:child_process");
+          const expectedVersion = process.env.VERSION;
+          const expectedPublisher = process.env.EXPECTED_PUBLISHER;
+          const targets = ["win32-x64", "win32-arm64", "linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64"];
+          for (const target of targets) {
+            const file = `dist/release/PushShield-${expectedVersion}-${target}.vsix`;
+            const xml = execFileSync("unzip", ["-p", file, "extension.vsixmanifest"], { encoding: "utf8" });
+            const identity = /<Identity\b[^>]*>/.exec(xml);
+            if (!identity) throw new Error(`${file}: no Identity element`);
+            const version = /\bVersion="([^"]+)"/.exec(identity[0])?.[1];
+            const publisher = /\bPublisher="([^"]+)"/.exec(identity[0])?.[1];
+            const platform = /\bTargetPlatform="([^"]+)"/.exec(identity[0])?.[1];
+            if (version !== expectedVersion) throw new Error(`${file}: version ${version} != ${expectedVersion}`);
+            if (publisher !== expectedPublisher) throw new Error(`${file}: publisher ${publisher} != ${expectedPublisher}`);
+            if (platform !== target) throw new Error(`${file}: target platform ${platform} != ${target}`);
+            console.log(`${file}: ${publisher} ${version} ${platform}`);
+          }
+          NODE
+
+      - name: Install the publishing CLI
+        run: npm install --global @vscode/vsce@4.1.1
+
+      - name: Publish the six platform packages with OIDC
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          # Only the six platform packages. The universal fallback is never
+          # published, and no PAT or credential is read anywhere below.
+          targets=(win32-x64 win32-arm64 linux-x64 linux-arm64 darwin-x64 darwin-arm64)
+          case " ${targets[*]} " in
+            *" universal "*) echo "refusing to publish the universal package" >&2; exit 1 ;;
+          esac
+          for target in "${targets[@]}"; do
+            file="dist/release/PushShield-${VERSION}-${target}.vsix"
+            test -f "$file" || { echo "missing $file" >&2; exit 1; }
+            echo "::group::publish ${target}"
+            # --target cannot be combined with --packagePath; vsce reads the
+            # target platform from the VSIX manifest. --skip-duplicate makes a
+            # retried run idempotent per platform.
+            vsce publish --oidc --skip-duplicate --packagePath "$file"
+            echo "::endgroup::"
+          done
+
+      - name: Summarize
+        shell: bash
+        # The input is passed through env, never interpolated into the script.
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          {
+            echo "### Marketplace publication"
+            echo
+            echo "- Extension: \`PushShield.pushshield\`"
+            echo "- Version: \`${VERSION}\`"
+            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Authentication: Trusted Publishing (OIDC); no stored token"
+            echo "- Packages: win32-x64, win32-arm64, linux-x64, linux-arm64, darwin-x64, darwin-arm64"
+            echo "- Universal package: not published (sideloading fallback only)"
+            echo
+            echo "Verify at https://marketplace.visualstudio.com/items?itemName=PushShield.pushshield"
+          } >> "$GITHUB_STEP_SUMMARY"

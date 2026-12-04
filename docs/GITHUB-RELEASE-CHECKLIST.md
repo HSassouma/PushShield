@@ -134,44 +134,43 @@ Use **Trusted Publishing (OIDC)**. Azure DevOps global PATs were retired on 2026
 
 Already in place:
 
-- [x] `publisher` is `pushshield` in `vscode-extension/package.json`.
+- [x] `publisher` is `PushShield` in `vscode-extension/package.json`.
 - [x] `repository`, `bugs`, `homepage`, `license`, `README.md`, `CHANGELOG.md` and `LICENSE` are all
       present and included in the package.
-- [x] `.github/workflows/publish-marketplace.yml`: OIDC job, `id-token: write`, `environment:
-      marketplace`, version/tag/HEAD consistency check, rebuild, full package verification, then one
-      `vsce publish --oidc --skip-duplicate --target <t> --packagePath <file>` per platform, with the
-      universal package excluded by default (sideload only).
+- [x] `.github/workflows/publish.yml`: manual-only (`workflow_dispatch`), `confirm_publish` defaults
+      to false, `id-token: write` only on the publish job, no GitHub environment, no stored
+      credential. It rebuilds and verifies all seven packages, then publishes the six
+      platform-specific VSIXs with one `vsce publish --oidc --skip-duplicate --packagePath <file>`
+      per platform (`--target` is rejected together with `--packagePath`). The universal package is
+      never published. Full detail: `docs/MARKETPLACE-TRUSTED-PUBLISHING.md`.
 - [x] Icon: `vscode-extension/icon.png` (128×128 PNG) is referenced by `icon` in `package.json`,
       copied by the packaging script, bundled in all seven packages, and referenced from each
       `extension.vsixmanifest` (`Icon>extension/icon.png`).
 
 Owner actions:
 
-- [ ] Register the `pushshield` publisher at <https://marketplace.visualstudio.com/manage> (or change
-      the `publisher` field to the real publisher ID and rebuild).
+- [ ] Confirm the `PushShield` publisher exists at <https://marketplace.visualstudio.com/manage>.
 - [ ] Publisher page → **Trusted Publishing** → **Create** with: repository owner `HSassouma`,
-      repository `PushShield`, workflow `publish-marketplace.yml`, environment `marketplace`. The
-      policy is bound to these exact strings, so do not rename the workflow file or the environment.
-- [ ] GitHub → Settings → Environments → `marketplace` → add required reviewers, so publication keeps
-      a human gate.
-- [ ] For a **private** repository, exercise the new policy within 48 hours of creating it, or it must
-      be recreated.
-- [ ] Run **Actions → Publish to VS Code Marketplace → Run workflow** with `version: 0.1.0`. The
-      version must equal `package.json` and the `v0.1.0` tag must point at `HEAD`.
+      repository `PushShield`, workflow `publish.yml`, environment **empty**. The policy is bound to
+      these exact strings, so do not rename the workflow file, and do not add a GitHub environment
+      without updating the policy to match.
+- [ ] Run **Actions → Publish to VS Code Marketplace → Run workflow** with `version: 0.1.0` and
+      `confirm_publish` unchecked first. The version must equal `package.json`; the workflow builds
+      and verifies the packages from the selected ref.
+- [ ] Re-run the same workflow with `confirm_publish` checked only after the dry run is green and the
+      publication is explicitly authorized.
 
-Manual equivalent, if the workflow cannot be used (requires `@vscode/vsce` ≥ 4.1.0 and an
-OIDC-capable environment):
+Manual equivalent, if the workflow cannot be used (requires `@vscode/vsce` ≥ 4.1.0, Node ≥ 22, and a
+GitHub Actions OIDC context):
 
 ```sh
-cd vscode-extension
-npx --yes @vscode/vsce@^4.1.0 publish --oidc --target win32-x64 \
-  --packagePath ../dist/release/PushShield-0.1.0-win32-x64.vsix
+npx --yes @vscode/vsce@4.1.1 publish --oidc --skip-duplicate \
+  --packagePath dist/release/PushShield-0.1.0-win32-x64.vsix
 # …repeat for win32-arm64, linux-x64, linux-arm64, darwin-x64, darwin-arm64
 ```
 
-Do **not** publish `PushShield-0.1.0-universal.vsix` by default: it bundles six engines (≈9.6 MB) and
-exists for sideloading and unsupported platforms. Publish it only if Marketplace policy requires a
-platform-agnostic fallback.
+Do **not** publish `PushShield-0.1.0-universal.vsix`: it bundles six engines (≈9.6 MB) and exists for
+sideloading and unsupported platforms. The workflow has no input that includes it.
 
 - [ ] Install from the Marketplace on a clean Windows machine, enable protection, and confirm a known
       `aws-access-key-id` test commit is blocked. Never test with a real credential. This has **not**
@@ -189,7 +188,7 @@ platform-agnostic fallback.
 
 ## 7. Rollback
 
-- Unpublish a bad version: `npx @vscode/vsce unpublish pushshield.pushshield@0.1.0`.
+- Unpublish a bad version: `npx @vscode/vsce unpublish PushShield.pushshield@0.1.0`.
 - Delete the GitHub release and, only with explicit intent, the tag; a deleted tag breaks existing
   clones' references.
 - An installed extension cannot be recalled; publish a fixed version and document the issue.

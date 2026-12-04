@@ -3,7 +3,7 @@
   "displayName": "PushShield",
   "description": "Local-first Git push protection that detects credential leaks before they reach a remote.",
   "version": "0.1.0",
-  "publisher": "pushshield",
+  "publisher": "PushShield",
   "license": "MIT",
   "icon": "icon.png",
   "repository": {
